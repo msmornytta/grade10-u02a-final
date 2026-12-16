@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoQuest G10 — Unit 2: Humans and the Environment</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Interactive clickable English word tokens */
+    .word-token {
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 0 2px;
+      transition: background-color 0.14s ease, color 0.14s ease;
+      display: inline;
+    }
+    .word-token:hover {
+      background-color: #d1fae5;
+      color: #065f46;
+      text-decoration: underline dotted #10b981 1.5px;
+      text-underline-offset: 3px;
+    }
+    .word-token.active-lookup {
+      background-color: #fef08a;
+      color: #854d0e;
+      font-weight: 700;
+    }
+    u {
+      text-decoration: underline;
+      text-decoration-thickness: 2.5px;
+      text-decoration-color: #e11d48;
+      text-underline-offset: 3px;
+      font-weight: 700;
+      color: #be123c;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .popover-animate {
+      animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* Clean custom scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-950">
+
+  <!-- Sticky Top Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Left: Mobile Sidebar Toggle + Brand -->
+      <div class="flex items-center gap-2.5">
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100 focus:outline-none" aria-label="Open Navigation">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm">
+            U2
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">UNIT 2: HUMANS & THE ENVIRONMENT</h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 font-medium hidden sm:block">Click any word for Audio, IPA & Vietnamese Meaning</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Dictionary Mode Toggle + Streak + XP + Overall Progress -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="toggleLookupBtn" onclick="toggleWordClickMode()" title="Toggle click-to-pronounce & translate on every word"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
+          <span id="lookupDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="hidden md:inline">Word Dictionary:</span>
+          <span id="lookupStateText">ON</span>
+        </button>
+
+        <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold" title="Current Correct Streak">
+          <span>🔥</span>
+          <span id="streakDisplay">0</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold" title="Total Experience Points">
+          <span>🌱</span>
+          <span id="xpDisplay">0 XP</span>
+        </div>
+
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold" title="Completed Questions">
+          <span id="totalProgressText">0 / 120</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="max-w-7xl mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-4rem)]">
+
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 z-40 hidden lg:hidden" onclick="closeMobileSidebar()"></div>
+
+    <!-- Free-Choice Navigation Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 lg:top-16 left-0 z-50 lg:z-30 w-72 h-full lg:h-[calc(100vh-4rem)] bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out flex flex-col">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between lg:hidden">
+        <span class="font-bold text-slate-800">Jump to Any Section</span>
+        <button onclick="closeMobileSidebar()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="p-3 overflow-y-auto flex-1 space-y-4" id="navMenuContainer">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Sidebar Footer: Voice Speed & Reset -->
+      <div class="p-3 border-t border-slate-200 bg-slate-50/80 space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <span class="font-semibold">🔊 Speech Speed:</span>
+          <select id="speechRateSelect" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 focus:outline-none">
+            <option value="0.75">0.75x (Slow)</option>
+            <option value="0.95" selected>1.0x (Normal)</option>
+            <option value="1.15">1.15x (Fast)</option>
+          </select>
+        </div>
+        <button onclick="confirmResetProgress()" class="w-full py-1.5 px-3 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+          Reset All Answers & Score
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Exercise & Study Content -->
+    <main class="flex-1 p-3 sm:p-6 lg:p-8 max-w-full overflow-x-hidden">
+      <!-- Top Horizontal Quick-Jump Pills -->
+      <div id="quickNavPills" class="flex items-center gap-2 overflow-x-auto pb-3 mb-5 border-b border-slate-200 no-scrollbar">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Active Section Container -->
+      <div id="sectionContent" class="space-y-6 pb-28">
+        <!-- Rendered by JS -->
+      </div>
+    </main>
+  </div>
+
+  <!-- Floating Word Dictionary Popover -->
+  <div id="wordPopover" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-2xl shadow-2xl border border-emerald-200 p-4 hidden popover-animate">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <button id="popoverSpeakBtn" onclick="replayPopoverAudio()" class="w-10 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white flex items-center justify-center shadow-sm transition" title="Listen again">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+        </button>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="popoverWord" class="text-lg font-extrabold text-slate-900">sustainable</h3>
+            <span id="popoverPos" class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider rounded-md bg-emerald-100 text-emerald-800">adj</span>
+          </div>
+          <p id="popoverIpa" class="text-sm font-mono text-rose-600 font-medium">/səˈsteɪnəbl/</p>
+        </div>
+      </div>
+      <button onclick="closeWordPopover()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+        ✕
+      </button>
+    </div>
+
+    <div class="mt-3 pt-2.5 border-t border-slate-100">
+      <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-0.5">Vietnamese Meaning</div>
+      <p id="popoverMeaning" class="text-sm sm:text-base font-semibold text-slate-800 leading-snug">bền vững, lâu dài</p>
+      <p id="popoverLemmaNote" class="text-xs text-slate-500 mt-1 italic hidden"></p>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">Reset All Progress?</h3>
+      <p class="text-sm text-slate-600">This will clear all your submitted answers, XP points, and section badges so you can practice Unit 2 again from scratch.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button onclick="executeResetProgress()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-lg bg-slate-900 text-white text-xs sm:text-sm font-semibold hidden items-center gap-2 transition-all">
+    <span id="toastIcon">🌱</span>
+    <span id="toastText">Great job!</span>
+  </div>
+
+<script>
+/* ============================================================================
+   1. COMPREHENSIVE UNIT 2 ENGLISH-VIETNAMESE + IPA DICTIONARY
+   Covers all Unit 2 Vocabulary, Structures, Reading Passages, Tests & General Words.
+   ============================================================================ */
+const DICTIONARY = {
+  // Core Unit 2 Vocabulary & Word Families
+  "human": { ipa: "/ˈhjuːmən/", pos: "n/adj", vn: "con người; thuộc về con người" },
+  "humans": { ipa: "/ˈhjuːmənz/", pos: "n (pl)", vn: "con người, loài người" },
+  "environment": { ipa: "/ɪnˈvaɪrənmənt/", pos: "n", vn: "môi trường" },
+  "environmental": { ipa: "/ɪnˌvaɪrənˈmentl/", pos: "adj", vn: "thuộc về môi trường" },
+  "environmentally": { ipa: "/ɪnˌvaɪrənˈmentəli/", pos: "adv", vn: "về phương diện môi trường" },
+  "environmentally-friendly": { ipa: "/ɪnˌvaɪrənˈmentəli ˈfrendli/", pos: "adj", vn: "thân thiện với môi trường" },
+  "eco-friendly": { ipa: "/ˌiːkəʊ ˈfrendli/", pos: "adj", vn: "thân thiện với môi trường" },
+  "climate-friendly": { ipa: "/ˈklaɪmət ˈfrendli/", pos: "adj", vn: "thân thiện với khí hậu" },
+  "unfriendly": { ipa: "/ʌnˈfrendli/", pos: "adj", vn: "không thân thiện, có hại" },
+  "kindly": { ipa: "/ˈkaɪndli/", pos: "adv", vn: "tử tế, ân cần" },
+  "youth": { ipa: "/juːθ/", pos: "n", vn: "tuổi trẻ, thanh niên" },
+  "union": { ipa: "/ˈjuːniən/", pos: "n", vn: "đoàn thể, liên hiệp (Youth Union: Đoàn Thanh niên)" },
+  "adopt": { ipa: "/əˈdɒpt/", pos: "v", vn: "áp dụng, theo đuổi (lối sống); nhận làm con nuôi" },
+  "ceremony": { ipa: "/ˈserəməni/", pos: "n", vn: "nghi thức, nghi lễ, buổi lễ" },
+  "carbon": { ipa: "/ˈkɑːbən/", pos: "n", vn: "khí các-bon (carbon footprint: dấu chân các-bon)" },
+  "footprint": { ipa: "/ˈfʊtprɪnt/", pos: "n", vn: "dấu chân; dấu vết tác động môi trường" },
+  "household": { ipa: "/ˈhaʊshəʊld/", pos: "n/adj", vn: "hộ gia đình, trong gia đình" },
+  "appliance": { ipa: "/əˈplaɪəns/", pos: "n", vn: "thiết bị, dụng cụ" },
+  "appliances": { ipa: "/əˈplaɪənsɪz/", pos: "n (pl)", vn: "các thiết bị gia dụng" },
+  "sustainable": { ipa: "/səˈsteɪnəbl/", pos: "adj", vn: "bền vững, lâu dài" },
+  "untenable": { ipa: "/ʌnˈtenəbl/", pos: "adj", vn: "không thể duy trì/bền vững được" },
+  "continual": { ipa: "/kənˈtɪnjuəl/", pos: "adj", vn: "liên tục, không ngừng" },
+  "viable": { ipa: "/ˈvaɪəbl/", pos: "adj", vn: "khả thi, có thể tồn tại phát triển" },
+  "wasteful": { ipa: "/ˈweɪstfl/", pos: "adj", vn: "lãng phí" },
+  "energy": { ipa: "/ˈenədʒi/", pos: "n", vn: "năng lượng" },
+  "bill": { ipa: "/bɪl/", pos: "n", vn: "hóa đơn (energy bill: hóa đơn tiền điện/năng lượng)" },
+  "bills": { ipa: "/bɪlz/", pos: "n (pl)", vn: "các hóa đơn" },
+  "explosion": { ipa: "/ɪkˈspləʊʒn/", pos: "n", vn: "sự bùng nổ, sự phát triển ồ ạt" },
+  "organic": { ipa: "/ɔːˈɡænɪk/", pos: "adj", vn: "hữu cơ (không dùng hóa chất độc hại)" },
+  "harmful": { ipa: "/ˈhɑːmfl/", pos: "adj", vn: "gây tai hại, có hại" },
+  "harmless": { ipa: "/ˈhɑːmləs/", pos: "adj", vn: "vô hại" },
+  "unharmed": { ipa: "/ʌnˈhɑːmd/", pos: "adj", vn: "bình yên vô sự, nguyên vẹn, không bị tổn hại" },
+  "harm": { ipa: "/hɑːm/", pos: "n/v", vn: "sự tổn hại; gây hại" },
+  "chemical": { ipa: "/ˈkemɪkl/", pos: "n/adj", vn: "hóa chất; thuộc hóa học" },
+  "chemicals": { ipa: "/ˈkemɪklz/", pos: "n (pl)", vn: "các loại hóa chất" },
+  "refillable": { ipa: "/ˌriːˈfɪləbl/", pos: "adj", vn: "có thể nạp/đổ đầy lại được" },
+  "sort": { ipa: "/sɔːt/", pos: "v/n", vn: "phân loại; loại, hạng" },
+  "recycle": { ipa: "/ˌriːˈsaɪkl/", pos: "v", vn: "tái chế" },
+  "recycling": { ipa: "/ˌriːˈsaɪklɪŋ/", pos: "n/v-ing", vn: "việc tái chế" },
+  "natural": { ipa: "/ˈnætʃrəl/", pos: "adj", vn: "tự nhiên, thuộc thiên nhiên" },
+  "artificial": { ipa: "/ˌɑːtɪˈfɪʃl/", pos: "adj", vn: "nhân tạo" },
+  "resource": { ipa: "/rɪˈsɔːs/", pos: "n", vn: "tài nguyên, nguồn lực" },
+  "resources": { ipa: "/rɪˈsɔːsɪz/", pos: "n (pl)", vn: "các nguồn tài nguyên" },
+  "emission": { ipa: "/ɪˈmɪʃn/", pos: "n", vn: "sự thải ra, khí thải" },
+  "emissions": { ipa: "/ɪˈmɪʃnz/", pos: "n (pl)", vn: "lượng khí thải" },
+  "emit": { ipa: "/ɪˈmɪt/", pos: "v", vn: "tỏa ra, thải ra" },
+  "calculate": { ipa: "/ˈkælkjuleɪt/", pos: "v", vn: "tính toán" },
+  "calculating": { ipa: "/ˈkælkjuleɪtɪŋ/", pos: "v-ing", vn: "việc tính toán" },
+  "estimate": { ipa: "/ˈestɪmeɪt/", pos: "v/n", vn: "ước tính, đánh giá" },
+  "estimated": { ipa: "/ˈestɪmeɪtɪd/", pos: "v-ed/adj", vn: "được ước tính" },
+  "estimation": { ipa: "/ˌestɪˈmeɪʃn/", pos: "n", vn: "sự ước tính, sự đánh giá" },
+  "electric": { ipa: "/ɪˈlektrɪk/", pos: "adj", vn: "chạy bằng điện, tạo ra điện" },
+  "electrical": { ipa: "/ɪˈlektrɪkl/", pos: "adj", vn: "thuộc về điện, có liên quan tới điện" },
+  "electrically": { ipa: "/ɪˈlektrɪkli/", pos: "adv", vn: "bằng điện" },
+  "electronic": { ipa: "/ɪˌlekˈtrɒnɪk/", pos: "adj", vn: "thuộc điện tử" },
+  "electricity": { ipa: "/ɪˌlekˈtrɪsəti/", pos: "n", vn: "điện năng, điện" },
+  "average": { ipa: "/ˈævərɪdʒ/", pos: "n/adj", vn: "trung bình" },
+  "professor": { ipa: "/prəˈfesə(r)/", pos: "n", vn: "giáo sư" },
+
+  // Phonetics & Vocabulary Exercises Words
+  "please": { ipa: "/pliːz/", pos: "v/excl", vn: "làm hài lòng; làm ơn" },
+  "team": { ipa: "/tiːm/", pos: "n", vn: "đội, nhóm" },
+  "clean": { ipa: "/kliːn/", pos: "v/adj", vn: "lau dọn, làm sạch; sạch sẽ" },
+  "cleaned": { ipa: "/kliːnd/", pos: "v-ed", vn: "đã được làm sạch" },
+  "cleans": { ipa: "/kliːnz/", pos: "v", vn: "giặt sạch, làm sạch" },
+  "clean-up": { ipa: "/ˈkliːn ʌp/", pos: "n/adj", vn: "việc dọn dẹp vệ sinh" },
+  "ready": { ipa: "/ˈredi/", pos: "adj", vn: "sẵn sàng" },
+  "pollute": { ipa: "/pəˈluːt/", pos: "v", vn: "gây ô nhiễm" },
+  "polluted": { ipa: "/pəˈluːtɪd/", pos: "adj/v-ed", vn: "bị ô nhiễm" },
+  "pollution": { ipa: "/pəˈluːʃn/", pos: "n", vn: "sự ô nhiễm" },
+  "polluting": { ipa: "/pəˈluːtɪŋ/", pos: "v-ing", vn: "gây ô nhiễm" },
+  "bottle": { ipa: "/ˈbɒtl/", pos: "n", vn: "chai, lọ" },
+  "bottles": { ipa: "/ˈbɒtlz/", pos: "n (pl)", vn: "những cái chai" },
+  "bottled": { ipa: "/ˈbɒtld/", pos: "adj", vn: "đóng chai" },
+  "topic": { ipa: "/ˈtɒpɪk/", pos: "n", vn: "chủ đề" },
+  "climate": { ipa: "/ˈklaɪmət/", pos: "n", vn: "khí hậu" },
+  "include": { ipa: "/ɪnˈkluːd/", pos: "v", vn: "bao gồm" },
+  "includes": { ipa: "/ɪnˈkluːdz/", pos: "v", vn: "bao gồm" },
+  "included": { ipa: "/ɪnˈkluːdɪd/", pos: "v-ed", vn: "bao gồm cả" },
+  "different": { ipa: "/ˈdɪfrənt/", pos: "adj", vn: "khác nhau" },
+  "difference": { ipa: "/ˈdɪfrəns/", pos: "n", vn: "sự khác biệt" },
+  "internet": { ipa: "/ˈɪntənet/", pos: "n", vn: "mạng Internet" },
+  "source": { ipa: "/sɔːs/", pos: "n", vn: "nguồn" },
+  "sources": { ipa: "/ˈsɔːsɪz/", pos: "n (pl)", vn: "các nguồn" },
+  "decide": { ipa: "/dɪˈsaɪd/", pos: "v", vn: "quyết định" },
+  "decided": { ipa: "/dɪˈsaɪdɪd/", pos: "v-ed", vn: "đã quyết định" },
+  "decision": { ipa: "/dɪˈsɪʒn/", pos: "n", vn: "quyết định" },
+  "cycle": { ipa: "/ˈsaɪkl/", pos: "v/n", vn: "đạp xe; chu trình" },
+  "cycling": { ipa: "/ˈsaɪklɪŋ/", pos: "n/v-ing", vn: "việc đạp xe" },
+  "cycles": { ipa: "/ˈsaɪklz/", pos: "v", vn: "đạp xe" },
+  "other": { ipa: "/ˈʌðə(r)/", pos: "adj/pron", vn: "khác" },
+  "others": { ipa: "/ˈʌðəz/", pos: "pron", vn: "những người/vật khác" },
+  "although": { ipa: "/ɔːlˈðəʊ/", pos: "conj", vn: "mặc dù" },
+  "those": { ipa: "/ðəʊz/", pos: "det/pron", vn: "những cái đó" },
+  "thunder": { ipa: "/ˈθʌndə(r)/", pos: "n", vn: "sấm, tiếng sấm" },
+  "improve": { ipa: "/ɪmˈpruːv/", pos: "v", vn: "cải thiện" },
+  "improving": { ipa: "/ɪmˈpruːvɪŋ/", pos: "v-ing", vn: "cải thiện" },
+  "improvement": { ipa: "/ɪmˈpruːvmənt/", pos: "n", vn: "sự cải thiện" },
+  "weekend": { ipa: "/ˌwiːkˈend/", pos: "n", vn: "cuối tuần" },
+  "attend": { ipa: "/əˈtend/", pos: "v", vn: "tham dự" },
+  "attending": { ipa: "/əˈtendɪŋ/", pos: "v-ing", vn: "việc tham dự (lỗi sai của attention)" },
+  "attention": { ipa: "/əˈtenʃn/", pos: "n", vn: "sự chú ý, sự quan tâm" },
+  "attentive": { ipa: "/əˈtentɪv/", pos: "adj", vn: "chăm chú, chu đáo" },
+  "attentively": { ipa: "/əˈtentɪvli/", pos: "adv", vn: "một cách chăm chú" },
+  "reduce": { ipa: "/rɪˈdjuːs/", pos: "v", vn: "cắt giảm, làm giảm" },
+  "reduces": { ipa: "/rɪˈdjuːsɪz/", pos: "v", vn: "làm giảm" },
+  "reducing": { ipa: "/rɪˈdjuːsɪŋ/", pos: "v-ing", vn: "việc làm giảm" },
+  "reduction": { ipa: "/rɪˈdʌkʃn/", pos: "n", vn: "sự cắt giảm" },
+  "reductions": { ipa: "/rɪˈdʌkʃnz/", pos: "n (pl)", vn: "sự cắt giảm" },
+  "local": { ipa: "/ˈləʊkl/", pos: "adj", vn: "địa phương" },
+  "welcome": { ipa: "/ˈwelkəm/", pos: "v/adj", vn: "chào đón; được hoan nghênh" },
+  "issue": { ipa: "/ˈɪʃuː/", pos: "n", vn: "vấn đề" },
+  "issues": { ipa: "/ˈɪʃuːz/", pos: "n (pl)", vn: "các vấn đề" },
+  "protect": { ipa: "/prəˈtekt/", pos: "v", vn: "bảo vệ" },
+  "protects": { ipa: "/prəˈtekts/", pos: "v", vn: "bảo vệ" },
+  "protecting": { ipa: "/prəˈtektɪŋ/", pos: "v-ing", vn: "bảo vệ" },
+  "protection": { ipa: "/prəˈtekʃn/", pos: "n", vn: "sự bảo vệ" },
+  "interesting": { ipa: "/ˈɪntrəstɪŋ/", pos: "adj", vn: "thú vị" },
+  "interested": { ipa: "/ˈɪntrəstɪd/", pos: "adj", vn: "quan tâm, thích thú" },
+  "awareness": { ipa: "/əˈweənəs/", pos: "n", vn: "nhận thức, ý thức" },
+  "aware": { ipa: "/əˈweə(r)/", pos: "adj", vn: "nhận thức, biết rõ" },
+  "unaware": { ipa: "/ˌʌnəˈweə(r)/", pos: "adj", vn: "không biết, không nhận thức" },
+  "unawareness": { ipa: "/ˌʌnəˈweənəs/", pos: "n", vn: "sự thiếu nhận thức" },
+  "encourage": { ipa: "/ɪnˈkʌrɪdʒ/", pos: "v", vn: "khuyến khích" },
+  "encouraging": { ipa: "/ɪnˈkʌrɪdʒɪŋ/", pos: "v-ing/adj", vn: "khuyến khích" },
+  "encouragement": { ipa: "/ɪnˈkʌrɪdʒmənt/", pos: "n", vn: "sự khuyến khích" },
+  "exhibition": { ipa: "/ˌeksɪˈbɪʃn/", pos: "n", vn: "cuộc triển lãm" },
+  "exhibitions": { ipa: "/ˌeksɪˈbɪʃnz/", pos: "n (pl)", vn: "các cuộc triển lãm" },
+  "lifestyle": { ipa: "/ˈlaɪfstaɪl/", pos: "n", vn: "lối sống" },
+  "member": { ipa: "/ˈmembə(r)/", pos: "n", vn: "thành viên" },
+  "members": { ipa: "/ˈmembəz/", pos: "n (pl)", vn: "các thành viên" },
+  "remind": { ipa: "/rɪˈmaɪnd/", pos: "v", vn: "nhắc nhở, gợi nhớ" },
+  "reminded": { ipa: "/rɪˈmaɪndɪd/", pos: "v-ed", vn: "được nhắc nhở" },
+
+  // Vocabulary Synonyms, Antonyms & Practice
+  "atmosphere": { ipa: "/ˈætməsfɪə(r)/", pos: "n", vn: "bầu khí quyển" },
+  "lead": { ipa: "/liːd/", pos: "v", vn: "dẫn đến (lead to)" },
+  "increasing": { ipa: "/ɪnˈkriːsɪŋ/", pos: "v-ing/adj", vn: "đang gia tăng" },
+  "global": { ipa: "/ˈɡləʊbl/", pos: "adj", vn: "toàn cầu" },
+  "temperature": { ipa: "/ˈtemprətʃə(r)/", pos: "n", vn: "nhiệt độ" },
+  "temperatures": { ipa: "/ˈtemprətʃəz/", pos: "n (pl)", vn: "nhiệt độ" },
+  "air": { ipa: "/eə(r)/", pos: "n", vn: "không khí" },
+  "destroy": { ipa: "/dɪˈstrɔɪ/", pos: "v", vn: "phá hủy" },
+  "destroying": { ipa: "/dɪˈstrɔɪɪŋ/", pos: "v-ing", vn: "việc phá hủy" },
+  "world": { ipa: "/wɜːld/", pos: "n", vn: "thế giới" },
+  "result": { ipa: "/rɪˈzʌlt/", pos: "v/n", vn: "dẫn đến (result in); bắt nguồn từ (result from); kết quả" },
+  "involve": { ipa: "/ɪnˈvɒlv/", pos: "v", vn: "liên quan, bao gồm" },
+  "difficult": { ipa: "/ˈdɪfɪkəlt/", pos: "adj", vn: "khó khăn" },
+  "daily": { ipa: "/ˈdeɪli/", pos: "adj/adv", vn: "hàng ngày" },
+  "activity": { ipa: "/ækˈtɪvəti/", pos: "n", vn: "hoạt động" },
+  "activities": { ipa: "/ækˈtɪvətiz/", pos: "n (pl)", vn: "các hoạt động" },
+  "walking": { ipa: "/ˈwɔːkɪŋ/", pos: "n/v-ing", vn: "việc đi bộ" },
+  "impact": { ipa: "/ˈɪmpækt/", pos: "n/v", vn: "tác động, ảnh hưởng" },
+  "influence": { ipa: "/ˈɪnfluəns/", pos: "n/v", vn: "sự ảnh hưởng; ảnh hưởng" },
+  "consequence": { ipa: "/ˈkɒnsɪkwəns/", pos: "n", vn: "hậu quả" },
+  "effect": { ipa: "/ɪˈfekt/", pos: "n", vn: "tác động, hiệu ứng" },
+  "effects": { ipa: "/ɪˈfekts/", pos: "n (pl)", vn: "các tác động, ảnh hưởng" },
+  "circumstance": { ipa: "/ˈsɜːkəmstəns/", pos: "n", vn: "hoàn cảnh, tình huống" },
+  "total": { ipa: "/ˈtəʊtl/", pos: "adj/n", vn: "tổng cộng" },
+  "amount": { ipa: "/əˈmaʊnt/", pos: "n", vn: "lượng, số lượng" },
+  "produce": { ipa: "/prəˈdjuːs/", pos: "v", vn: "tạo ra, sản xuất" },
+  "produced": { ipa: "/prəˈdjuːst/", pos: "v-ed", vn: "được tạo ra, thải ra" },
+  "greenhouse": { ipa: "/ˈɡriːnhaʊs/", pos: "n", vn: "nhà kính (greenhouse gases: khí nhà kính)" },
+  "gas": { ipa: "/ɡæs/", pos: "n", vn: "khí, ga" },
+  "gases": { ipa: "/ˈɡæsɪz/", pos: "n (pl)", vn: "các chất khí" },
+  "discharge": { ipa: "/dɪsˈtʃɑːdʒ/", pos: "n/v", vn: "sự xả thải; thải ra" },
+  "discharges": { ipa: "/dɪsˈtʃɑːdʒɪz/", pos: "n (pl)", vn: "lượng khí/chất thải ra" },
+  "control": { ipa: "/kənˈtrəʊl/", pos: "v/n", vn: "kiểm soát" },
+  "controls": { ipa: "/kənˈtrəʊlz/", pos: "n/v", vn: "sự kiểm soát" },
+  "expansion": { ipa: "/ɪkˈspænʃn/", pos: "n", vn: "sự mở rộng" },
+  "modern": { ipa: "/ˈmɒdn/", pos: "adj", vn: "hiện đại" },
+  "housework": { ipa: "/ˈhaʊswɜːk/", pos: "n", vn: "công việc nhà" },
+  "easier": { ipa: "/ˈiːziə(r)/", pos: "adj", vn: "dễ dàng hơn" },
+  "easiest": { ipa: "/ˈiːziɪst/", pos: "adj", vn: "dễ nhất" },
+  "current": { ipa: "/ˈkʌrənt/", pos: "adj", vn: "hiện hành, hiện tại" },
+  "contemporary": { ipa: "/kənˈtemprəri/", pos: "adj", vn: "đương đại, hiện đại" },
+  "recent": { ipa: "/ˈriːsnt/", pos: "adj", vn: "gần đây" },
+  "up-to-date": { ipa: "/ˌʌp tə ˈdeɪt/", pos: "adj", vn: "hiện đại, cập nhật nhất" },
+  "large": { ipa: "/lɑːdʒ/", pos: "adj", vn: "lớn" },
+  "reason": { ipa: "/ˈriːzn/", pos: "n", vn: "lý do, nguyên nhân" },
+  "reasons": { ipa: "/ˈriːznz/", pos: "n (pl)", vn: "những lý do" },
+  "gentle": { ipa: "/ˈdʒentl/", pos: "adj", vn: "nhẹ nhàng" },
+  "pure": { ipa: "/pjʊə(r)/", pos: "adj", vn: "tinh khiết, nguyên chất" },
+  "uncommon": { ipa: "/ʌnˈkɒmən/", pos: "adj", vn: "không phổ biến, hiếm" },
+  "small": { ipa: "/smɔːl/", pos: "adj", vn: "nhỏ" },
+  "change": { ipa: "/tʃeɪndʒ/", pos: "v/n", vn: "thay đổi; sự thay đổi" },
+  "changes": { ipa: "/ˈtʃeɪndʒɪz/", pos: "n (pl)", vn: "những thay đổi" },
+  "changed": { ipa: "/tʃeɪndʒd/", pos: "v-ed", vn: "đã thay đổi" },
+  "habit": { ipa: "/ˈhæbɪt/", pos: "n", vn: "thói quen" },
+  "habits": { ipa: "/ˈhæbɪts/", pos: "n (pl)", vn: "các thói quen" },
+  "lower": { ipa: "/ˈləʊə(r)/", pos: "v/adj", vn: "làm giảm, hạ thấp" },
+  "increase": { ipa: "/ɪnˈkriːs/", pos: "v/n", vn: "tăng lên; sự gia tăng" },
+  "rise": { ipa: "/raɪz/", pos: "v/n", vn: "tăng lên (nội động từ)" },
+  "green": { ipa: "/ɡriːn/", pos: "adj", vn: "xanh, thân thiện môi trường" },
+  "greener": { ipa: "/ˈɡriːnə(r)/", pos: "adj", vn: "xanh hơn" },
+  "choice": { ipa: "/tʃɔɪs/", pos: "n", vn: "sự lựa chọn" },
+  "possible": { ipa: "/ˈpɒsəbl/", pos: "adj", vn: "có thể" },
+  "need": { ipa: "/niːd/", pos: "n/v", vn: "nhu cầu; cần" },
+  "needed": { ipa: "/ˈniːdɪd/", pos: "v-ed", vn: "cần thiết" },
+  "collect": { ipa: "/kəˈlekt/", pos: "v", vn: "thu thập, khai thác" },
+  "raw": { ipa: "/rɔː/", pos: "adj", vn: "thô, chưa qua chế biến (raw materials: nguyên liệu thô)" },
+  "material": { ipa: "/məˈtɪəriəl/", pos: "n", vn: "chất liệu, vật liệu" },
+  "materials": { ipa: "/məˈtɪəriəlz/", pos: "n (pl)", vn: "các vật liệu, nguyên liệu" },
+  "unprocessed": { ipa: "/ˌʌnˈprəʊsest/", pos: "adj", vn: "chưa qua xử lý" },
+  "well-done": { ipa: "/ˌwel ˈdʌn/", pos: "adj", vn: "chín kỹ" },
+  "cooked": { ipa: "/kʊkt/", pos: "adj/v-ed", vn: "đã nấu chín" },
+  "prepared": { ipa: "/prɪˈpeəd/", pos: "adj/v-ed", vn: "đã chuẩn bị" },
+  "method": { ipa: "/ˈmeθəd/", pos: "n", vn: "phương pháp" },
+  "methods": { ipa: "/ˈmeθədz/", pos: "n (pl)", vn: "các phương pháp" },
+  "food": { ipa: "/fuːd/", pos: "n", vn: "thực phẩm, thức ăn" },
+  "health": { ipa: "/helθ/", pos: "n", vn: "sức khỏe" },
+  "healthy": { ipa: "/ˈhelθi/", pos: "adj", vn: "khỏe mạnh, lành mạnh" },
+  "healthier": { ipa: "/ˈhelθiə(r)/", pos: "adj", vn: "khỏe mạnh hơn" },
+  "fortunate": { ipa: "/ˈfɔːtʃənət/", pos: "adj", vn: "may mắn" },
+  "profitable": { ipa: "/ˈprɒfɪtəbl/", pos: "adj", vn: "sinh lời, có lợi nhuận" },
+  "favorable": { ipa: "/ˈfeɪvərəbl/", pos: "adj", vn: "thuận lợi" },
+  "helpful": { ipa: "/ˈhelpfl/", pos: "adj", vn: "có ích, có lợi" },
+  "reusable": { ipa: "/ˌriːˈjuːzəbl/", pos: "adj", vn: "có thể tái sử dụng" },
+  "usable": { ipa: "/ˈjuːzəbl/", pos: "adj", vn: "có thể dùng được" },
+  "reuse": { ipa: "/ˌriːˈjuːz/", pos: "v", vn: "tái sử dụng" },
+  "useful": { ipa: "/ˈjuːsfl/", pos: "adj", vn: "hữu ích" },
+  "bag": { ipa: "/bæɡ/", pos: "n", vn: "cái túi" },
+  "bags": { ipa: "/bæɡz/", pos: "n (pl)", vn: "những chiếc túi" },
+  "shopping": { ipa: "/ˈʃɒpɪŋ/", pos: "n/v-ing", vn: "việc mua sắm" },
+  "plastic": { ipa: "/ˈplæstɪk/", pos: "n/adj", vn: "nhựa, bằng nhựa" },
+  "waste": { ipa: "/weɪst/", pos: "n/v", vn: "rác thải; lãng phí" },
+  "wastes": { ipa: "/weɪsts/", pos: "n/v", vn: "chất thải; làm lãng phí" },
+  "piece": { ipa: "/piːs/", pos: "n", vn: "mẩu, mảnh" },
+  "pieces": { ipa: "/ˈpiːsɪz/", pos: "n (pl)", vn: "những mẩu nhỏ" },
+  "required": { ipa: "/rɪˈkwaɪəd/", pos: "adj/v-ed", vn: "bắt buộc, được yêu cầu" },
+  "race": { ipa: "/reɪs/", pos: "n", vn: "cuộc đua" },
+  "candidate": { ipa: "/ˈkændɪdət/", pos: "n", vn: "thí sinh, người tham gia" },
+  "candidates": { ipa: "/ˈkændɪdəts/", pos: "n (pl)", vn: "các thí sinh, người tham dự" },
+  "instead": { ipa: "/ɪnˈsted/", pos: "adv", vn: "thay vì (instead of)" },
+  "water": { ipa: "/ˈwɔːtə(r)/", pos: "n/v", vn: "nước; tưới nước" },
+  "watered": { ipa: "/ˈwɔːtəd/", pos: "v-ed", vn: "được tưới nước" },
+  "save": { ipa: "/seɪv/", pos: "v", vn: "tiết kiệm, cứu" },
+  "saves": { ipa: "/seɪvz/", pos: "v", vn: "tiết kiệm" },
+  "saving": { ipa: "/ˈseɪvɪŋ/", pos: "v-ing", vn: "việc tiết kiệm" },
+  "saved": { ipa: "/seɪvd/", pos: "v-ed", vn: "đã tiết kiệm" },
+  "shorter": { ipa: "/ˈʃɔːtə(r)/", pos: "adj", vn: "ngắn hơn" },
+  "shower": { ipa: "/ˈʃaʊə(r)/", pos: "n", vn: "vòi hoa sen, lần tắm vòi sen" },
+  "showers": { ipa: "/ˈʃaʊəz/", pos: "n (pl)", vn: "các lần tắm vòi sen" },
+  "heat": { ipa: "/hiːt/", pos: "v/n", vn: "làm nóng, đun nóng; sức nóng" },
+  "hot": { ipa: "/hɒt/", pos: "adj", vn: "nóng" },
+  "based": { ipa: "/beɪst/", pos: "v-ed", vn: "dựa trên (be based on)" },
+  "bases": { ipa: "/ˈbeɪsɪz/", pos: "n (pl)", vn: "nền tảng, căn cứ" },
+  "keen": { ipa: "/kiːn/", pos: "adj", vn: "ham thích, hào hứng (keen on / keen to)" },
+  "club": { ipa: "/klʌb/", pos: "n", vn: "câu lạc bộ" },
+  "wish": { ipa: "/wɪʃ/", pos: "n/v", vn: "điều ước; ước" },
+  "desire": { ipa: "/dɪˈzaɪə(r)/", pos: "n/v", vn: "khao khát, mong muốn" },
+  "purpose": { ipa: "/ˈpɜːpəs/", pos: "n", vn: "mục đích" },
+  "aim": { ipa: "/eɪm/", pos: "n/v", vn: "mục tiêu; nhắm tới" },
+  "aims": { ipa: "/eɪmz/", pos: "v/n", vn: "nhắm tới, đặt mục tiêu" },
+  "aimed": { ipa: "/eɪmd/", pos: "v-ed", vn: "nhằm mục đích" },
+  "organise": { ipa: "/ˈɔːɡənaɪz/", pos: "v", vn: "tổ chức (Anh-Anh)" },
+  "organize": { ipa: "/ˈɔːɡənaɪz/", pos: "v", vn: "tổ chức (Anh-Mỹ)" },
+  "organized": { ipa: "/ˈɔːɡənaɪzd/", pos: "v-ed", vn: "được tổ chức" },
+  "item": { ipa: "/ˈaɪtəm/", pos: "n", vn: "món đồ, vật dụng" },
+  "items": { ipa: "/ˈaɪtəmz/", pos: "n (pl)", vn: "các vật dụng, đồ dùng" },
+  "break": { ipa: "/breɪk/", pos: "v", vn: "phân hủy, hỏng (break down)" },
+  "globally": { ipa: "/ˈɡləʊbəli/", pos: "adv", vn: "trên toàn cầu" },
+  "ton": { ipa: "/tʌn/", pos: "n", vn: "tấn" },
+  "tons": { ipa: "/tʌnz/", pos: "n (pl)", vn: "tấn (số nhiều)" },
+  "medium": { ipa: "/ˈmiːdiəm/", pos: "adj/n", vn: "trung bình, vừa; phương tiện" },
+  "personal": { ipa: "/ˈpɜːsənl/", pos: "adj", vn: "cá nhân, riêng tư" },
+  "car": { ipa: "/kɑː(r)/", pos: "n", vn: "xe ô tô" },
+  "cars": { ipa: "/kɑːz/", pos: "n (pl)", vn: "xe ô tô" },
+  "motorbike": { ipa: "/ˈməʊtəbaɪk/", pos: "n", vn: "xe máy" },
+  "public": { ipa: "/ˈpʌblɪk/", pos: "adj/n", vn: "công cộng; công chúng" },
+  "transport": { ipa: "/ˈtrænspɔːt/", pos: "n", vn: "giao thông vận tải" },
+  "particular": { ipa: "/pəˈtɪkjələ(r)/", pos: "adj", vn: "riêng biệt, cụ thể" },
+  "common": { ipa: "/ˈkɒmən/", pos: "adj", vn: "chung, phổ biến" },
+  "room": { ipa: "/ruːm/", pos: "n", vn: "căn phòng" },
+  "loudly": { ipa: "/ˈlaʊdli/", pos: "adv", vn: "to tiếng, ầm ĩ" },
+  "radio": { ipa: "/ˈreɪdiəʊ/", pos: "n", vn: "đài phát thanh, ra-đi-ô" },
+  "park": { ipa: "/pɑːk/", pos: "n", vn: "công viên" },
+  "dirty": { ipa: "/ˈdɜːti/", pos: "adj", vn: "bẩn thỉu" },
+  "drop": { ipa: "/drɒp/", pos: "v", vn: "vứt, thả (drop litter: xả rác)" },
+  "litter": { ipa: "/ˈlɪtə(r)/", pos: "n/v", vn: "rác vứt bừa bãi; xả rác" },
+  "path": { ipa: "/pɑːθ/", pos: "n", vn: "lối đi, đường mòn" },
+  "paths": { ipa: "/pɑːðz/", pos: "n (pl)", vn: "các lối đi" },
+  "ground": { ipa: "/ɡraʊnd/", pos: "n", vn: "mặt đất" },
+  "root": { ipa: "/ruːt/", pos: "n", vn: "gốc rễ" },
+  "roots": { ipa: "/ruːts/", pos: "n (pl)", vn: "gốc rễ" },
+  "sun": { ipa: "/sʌn/", pos: "n", vn: "mặt trời" },
+  "campaign": { ipa: "/kæmˈpeɪn/", pos: "n", vn: "chiến dịch" },
+  "slogan": { ipa: "/ˈsləʊɡən/", pos: "n", vn: "khẩu hiệu" },
+  "private": { ipa: "/ˈpraɪvət/", pos: "adj", vn: "riêng tư, cá nhân" },
+  "conclusion": { ipa: "/kənˈkluːʒn/", pos: "n", vn: "sự kết luận (In conclusion: Tóm lại)" },
+  "compulsory": { ipa: "/kəmˈpʌlsəri/", pos: "adj", vn: "bắt buộc" },
+  "workshop": { ipa: "/ˈwɜːkʃɒp/", pos: "n", vn: "hội thảo chuyên đề" },
+  "presentation": { ipa: "/ˌpreznˈteɪʃn/", pos: "n", vn: "bài thuyết trình" },
+  "presentations": { ipa: "/ˌpreznˈteɪʃnz/", pos: "n (pl)", vn: "các bài thuyết trình" },
+  "damaging": { ipa: "/ˈdæmɪdʒɪŋ/", pos: "v-ing/adj", vn: "gây hại, tàn phá" },
+  "plant": { ipa: "/plɑːnt/", pos: "v/n", vn: "trồng cây; thực vật" },
+  "plants": { ipa: "/plɑːnts/", pos: "n (pl)", vn: "cây cối, thực vật" },
+  "planting": { ipa: "/ˈplɑːntɪŋ/", pos: "v-ing", vn: "việc trồng cây" },
+  "tree": { ipa: "/triː/", pos: "n", vn: "cây xanh" },
+  "trees": { ipa: "/triːz/", pos: "n (pl)", vn: "cây cối" },
+  "flower": { ipa: "/ˈflaʊə(r)/", pos: "n", vn: "bông hoa" },
+  "flowers": { ipa: "/ˈflaʊəz/", pos: "n (pl)", vn: "những bông hoa" },
+  "action": { ipa: "/ˈækʃn/", pos: "n", vn: "hành động" },
+  "actions": { ipa: "/ˈækʃnz/", pos: "n (pl)", vn: "các hành động" },
+  "search": { ipa: "/sɜːtʃ/", pos: "v/n", vn: "tìm kiếm (search for)" },
+  "information": { ipa: "/ˌɪnfəˈmeɪʃn/", pos: "n", vn: "thông tin" },
+  "research": { ipa: "/rɪˈsɜːtʃ/", pos: "n/v", vn: "nghiên cứu" },
+
+  // Grammar & Speaking Words
+  "beautiful": { ipa: "/ˈbjuːtɪfl/", pos: "adj", vn: "đẹp, tươi đẹp" },
+  "rude": { ipa: "/ruːd/", pos: "adj", vn: "thô lỗ, bất lịch sự" },
+  "behavior": { ipa: "/bɪˈheɪvjə(r)/", pos: "n", vn: "hành vi, cách cư xử" },
+  "party": { ipa: "/ˈpɑːti/", pos: "n", vn: "bữa tiệc" },
+  "ingredient": { ipa: "/ɪnˈɡriːdiənt/", pos: "n", vn: "nguyên liệu" },
+  "ingredients": { ipa: "/ɪnˈɡriːdiənts/", pos: "n (pl)", vn: "các nguyên liệu" },
+  "promise": { ipa: "/ˈprɒmɪs/", pos: "v/n", vn: "hứa; lời hứa" },
+  "arrive": { ipa: "/əˈraɪv/", pos: "v", vn: "đến nơi" },
+  "airport": { ipa: "/ˈeəpɔːt/", pos: "n", vn: "sân bay" },
+  "hold": { ipa: "/həʊld/", pos: "v", vn: "tổ chức, cầm nắm" },
+  "international": { ipa: "/ˌɪntəˈnæʃnəl/", pos: "adj", vn: "quốc tế" },
+  "conference": { ipa: "/ˈkɒnfərəns/", pos: "n", vn: "hội nghị" },
+  "planned": { ipa: "/plænd/", pos: "v-ed", vn: "đã lên kế hoạch" },
+  "plan": { ipa: "/plæn/", pos: "n/v", vn: "kế hoạch; lên kế hoạch" },
+  "plans": { ipa: "/plænz/", pos: "n (pl)", vn: "các kế hoạch" },
+  "forgot": { ipa: "/fəˈɡɒt/", pos: "v (past)", vn: "đã quên" },
+  "phone": { ipa: "/fəʊn/", pos: "v/n", vn: "gọi điện thoại; điện thoại" },
+  "lunch": { ipa: "/lʌntʃ/", pos: "n", vn: "bữa trưa" },
+  "century": { ipa: "/ˈsentʃəri/", pos: "n", vn: "thế kỷ" },
+  "trip": { ipa: "/trɪp/", pos: "n", vn: "chuyến đi" },
+  "dress": { ipa: "/dres/", pos: "n", vn: "chiếc váy" },
+  "film": { ipa: "/fɪlm/", pos: "n", vn: "bộ phim" },
+  "films": { ipa: "/fɪlmz/", pos: "n (pl)", vn: "các bộ phim" },
+  "cinema": { ipa: "/ˈsɪnəmə/", pos: "n", vn: "rạp chiếu phim" },
+  "cinemas": { ipa: "/ˈsɪnəməz/", pos: "n (pl)", vn: "hệ thống rạp chiếu phim" },
+  "showed": { ipa: "/ʃəʊd/", pos: "v-ed", vn: "đã chiếu, đã cho thấy" },
+  "telephone": { ipa: "/ˈtelɪfəʊn/", pos: "n", vn: "điện thoại" },
+  "invented": { ipa: "/ɪnˈventɪd/", pos: "v-ed", vn: "được phát minh" },
+  "preparation": { ipa: "/ˌprepəˈreɪʃn/", pos: "n", vn: "sự chuẩn bị" },
+  "graduation": { ipa: "/ˌɡrædʒuˈeɪʃn/", pos: "n", vn: "lễ tốt nghiệp" },
+  "footstep": { ipa: "/ˈfʊtstep/", pos: "n", vn: "bước chân" },
+  "footsteps": { ipa: "/ˈfʊtsteps/", pos: "n (pl)", vn: "tiếng bước chân" },
+  "behind": { ipa: "/bɪˈhaɪnd/", pos: "prep", vn: "phía sau" },
+  "followed": { ipa: "/ˈfɒləʊd/", pos: "v-ed", vn: "bị theo dõi, đi theo sau" },
+  "following": { ipa: "/ˈfɒləʊɪŋ/", pos: "v-ing/adj", vn: "tuân theo, sau đây" },
+  "computer": { ipa: "/kəmˈpjuːtə(r)/", pos: "n", vn: "máy tính" },
+  "repaired": { ipa: "/rɪˈpeəd/", pos: "v-ed", vn: "được sửa chữa" },
+  "repairing": { ipa: "/rɪˈpeərɪŋ/", pos: "v-ing", vn: "đang sửa chữa" },
+  "marketing": { ipa: "/ˈmɑːkɪtɪŋ/", pos: "n", vn: "tiếp thị" },
+  "report": { ipa: "/rɪˈpɔːt/", pos: "n/v", vn: "bản báo cáo; báo cáo" },
+  "reports": { ipa: "/rɪˈpɔːts/", pos: "n (pl)", vn: "các bản báo cáo" },
+  "manager": { ipa: "/ˈmænɪdʒə(r)/", pos: "n", vn: "người quản lý" },
+  "checked": { ipa: "/tʃekt/", pos: "v-ed", vn: "được kiểm tra" },
+  "checking": { ipa: "/ˈtʃekɪŋ/", pos: "v-ing", vn: "kiểm tra" },
+  "check": { ipa: "/tʃek/", pos: "v", vn: "kiểm tra" },
+  "classroom": { ipa: "/ˈklɑːsruːm/", pos: "n", vn: "phòng học" },
+  "classrooms": { ipa: "/ˈklɑːsruːmz/", pos: "n (pl)", vn: "các phòng học" },
+  "practicing": { ipa: "/ˈpræktɪsɪŋ/", pos: "v-ing", vn: "đang luyện tập" },
+  "discussed": { ipa: "/dɪˈskʌst/", pos: "v-ed", vn: "được thảo luận" },
+  "anyone": { ipa: "/ˈeniwʌn/", pos: "pron", vn: "bất kỳ ai" },
+  "meeting": { ipa: "/ˈmiːtɪŋ/", pos: "n", vn: "cuộc họp" },
+  "social": { ipa: "/ˈsəʊʃl/", pos: "adj", vn: "xã hội, cộng đồng" },
+  "excited": { ipa: "/ɪkˈsaɪtɪd/", pos: "adj", vn: "hào hứng, phấn khích" },
+
+  // Reading Passage 1: Congestion Charge
+  "city": { ipa: "/ˈsɪti/", pos: "n", vn: "thành phố" },
+  "cities": { ipa: "/ˈsɪtiz/", pos: "n (pl)", vn: "các thành phố" },
+  "struggled": { ipa: "/ˈstrʌɡld/", pos: "v-ed", vn: "đã vật lộn, chật vật" },
+  "traffic": { ipa: "/ˈtræfɪk/", pos: "n", vn: "giao thông, xe cộ" },
+  "densely": { ipa: "/ˈdensli/", pos: "adv", vn: "dày đặc, đông đúc" },
+  "populated": { ipa: "/ˈpɒpjuleɪtɪd/", pos: "adj", vn: "có dân cư sinh sống (densely populated: đông dân cư)" },
+  "area": { ipa: "/ˈeəriə/", pos: "n", vn: "khu vực, vùng" },
+  "areas": { ipa: "/ˈeəriəz/", pos: "n (pl)", vn: "các khu vực" },
+  "growing": { ipa: "/ˈɡrəʊɪŋ/", pos: "adj/v-ing", vn: "đang gia tăng" },
+  "ownership": { ipa: "/ˈəʊnəʃɪp/", pos: "n", vn: "quyền sở hữu" },
+  "narrow": { ipa: "/ˈnærəʊ/", pos: "adj", vn: "hẹp, chật hẹp" },
+  "road": { ipa: "/rəʊd/", pos: "n", vn: "con đường" },
+  "roads": { ipa: "/rəʊdz/", pos: "n (pl)", vn: "các con đường" },
+  "brought": { ipa: "/brɔːt/", pos: "v (past)", vn: "được xây dựng / mang lại" },
+  "volume": { ipa: "/ˈvɒljuːm/", pos: "n", vn: "lưu lượng, khối lượng" },
+  "volumes": { ipa: "/ˈvɒljuːmz/", pos: "n (pl)", vn: "lưu lượng" },
+  "contribute": { ipa: "/kənˈtrɪbjuːt/", pos: "v", vn: "góp phần, đóng góp (contribute to)" },
+  "induce": { ipa: "/ɪnˈdjuːs/", pos: "v", vn: "xui khiến, gây ra" },
+  "introduce": { ipa: "/ˌɪntrəˈdjuːs/", pos: "v", vn: "ban hành, đưa vào áp dụng" },
+  "introduced": { ipa: "/ˌɪntrəˈdjuːst/", pos: "v-ed", vn: "đã ban hành, áp dụng" },
+  "congestion": { ipa: "/kənˈdʒestʃən/", pos: "n", vn: "sự tắc nghẽn giao thông" },
+  "charge": { ipa: "/tʃɑːdʒ/", pos: "n/v", vn: "phí, lệ phí (congestion charge: phí chống ùn tắc)" },
+  "pension": { ipa: "/ˈpenʃn/", pos: "n", vn: "lương hưu" },
+  "fine": { ipa: "/faɪn/", pos: "n/adj", vn: "tiền phạt; ổn, tốt" },
+  "stipend": { ipa: "/ˈstaɪpend/", pos: "n", vn: "tiền trợ cấp, học bổng" },
+  "fee": { ipa: "/fiː/", pos: "n", vn: "lệ phí, phí dịch vụ" },
+  "paid": { ipa: "/peɪd/", pos: "v-ed", vn: "được trả" },
+  "driver": { ipa: "/ˈdraɪvə(r)/", pos: "n", vn: "người lái xe" },
+  "drivers": { ipa: "/ˈdraɪvəz/", pos: "n (pl)", vn: "các tài xế" },
+  "entering": { ipa: "/ˈentərɪŋ/", pos: "v-ing", vn: "đi vào" },
+  "traffic-heavy": { ipa: "/ˈtræfɪk ˈhevi/", pos: "adj", vn: "đông đúc xe cộ" },
+  "zone": { ipa: "/zəʊn/", pos: "n", vn: "khu vực, vùng" },
+  "zones": { ipa: "/zəʊnz/", pos: "n (pl)", vn: "các khu vực" },
+  "opinion": { ipa: "/əˈpɪnjən/", pos: "n", vn: "ý kiến, dư luận" },
+  "initially": { ipa: "/ɪˈnɪʃəli/", pos: "adv", vn: "ban đầu" },
+  "opposed": { ipa: "/əˈpəʊzd/", pos: "adj/v-ed", vn: "phản đối (opposed to)" },
+  "idea": { ipa: "/aɪˈdɪə/", pos: "n", vn: "ý tưởng" },
+  "otherwise": { ipa: "/ˈʌðəwaɪz/", pos: "adv/conj", vn: "nếu không thì" },
+  "soon": { ipa: "/suːn/", pos: "adv", vn: "chẳng bao lâu, sớm" },
+  "became": { ipa: "/bɪˈkeɪm/", pos: "v (past)", vn: "đã trở nên" },
+  "supportive": { ipa: "/səˈpɔːtɪv/", pos: "adj", vn: "ủng hộ" },
+  "scheme": { ipa: "/skiːm/", pos: "n", vn: "kế hoạch, chính sách" },
+  "despite": { ipa: "/dɪˈspaɪt/", pos: "prep", vn: "mặc dù" },
+  "decade": { ipa: "/ˈdekeɪd/", pos: "n", vn: "thập kỷ (10 năm)" },
+  "mixed": { ipa: "/mɪkst/", pos: "adj", vn: "pha trộn, lẫn lộn" },
+  "success": { ipa: "/səkˈses/", pos: "n", vn: "sự thành công" },
+  "number": { ipa: "/ˈnʌmbə(r)/", pos: "n", vn: "số lượng (the number of)" },
+  "fell": { ipa: "/fel/", pos: "v (past)", vn: "đã giảm xuống (quá khứ của fall)" },
+  "however": { ipa: "/haʊˈevə(r)/", pos: "adv", vn: "tuy nhiên" },
+  "proved": { ipa: "/pruːvd/", pos: "v-ed", vn: "chứng tỏ là" },
+  "massively": { ipa: "/ˈmæsɪvli/", pos: "adv", vn: "cực kỳ, vô cùng" },
+  "allowed": { ipa: "/əˈlaʊd/", pos: "v-ed", vn: "đã cho phép" },
+  "council": { ipa: "/ˈkaʊnsl/", pos: "n", vn: "hội đồng (city council: hội đồng thành phố)" },
+  "invest": { ipa: "/ɪnˈvest/", pos: "v", vn: "đầu tư" },
+  "measure": { ipa: "/ˈmeʒə(r)/", pos: "n", vn: "biện pháp" },
+  "measures": { ipa: "/ˈmeʒəz/", pos: "n (pl)", vn: "các biện pháp" },
+  "condition": { ipa: "/kənˈdɪʃn/", pos: "n", vn: "điều kiện, tình trạng" },
+  "conditions": { ipa: "/kənˈdɪʃnz/", pos: "n (pl)", vn: "các điều kiện, tình trạng" },
+  "lane": { ipa: "/leɪn/", pos: "n", vn: "làn đường" },
+  "lanes": { ipa: "/leɪnz/", pos: "n (pl)", vn: "các làn đường" },
+  "pedestrianized": { ipa: "/pəˈdestriənaɪzd/", pos: "adj", vn: "dành riêng cho người đi bộ" },
+  "surface": { ipa: "/ˈsɜːfɪs/", pos: "n", vn: "bề mặt" },
+  "surfaces": { ipa: "/ˈsɜːfɪsɪz/", pos: "n (pl)", vn: "các bề mặt (mặt đường)" },
+
+  // Reading Passage 2: Water Pollution & Plastic Waste
+  "researcher": { ipa: "/rɪˈsɜːtʃə(r)/", pos: "n", vn: "nhà nghiên cứu" },
+  "researchers": { ipa: "/rɪˈsɜːtʃəz/", pos: "n (pl)", vn: "các nhà nghiên cứu" },
+  "expert": { ipa: "/ˈekspɜːt/", pos: "n", vn: "chuyên gia" },
+  "experts": { ipa: "/ˈekspɜːts/", pos: "n (pl)", vn: "các chuyên gia" },
+  "listed": { ipa: "/ˈlɪstɪd/", pos: "v-ed", vn: "đã liệt kê" },
+  "country": { ipa: "/ˈkʌntri/", pos: "n", vn: "quốc gia, đất nước" },
+  "countries": { ipa: "/ˈkʌntriz/", pos: "n (pl)", vn: "các quốc gia" },
+  "affecting": { ipa: "/əˈfektɪŋ/", pos: "v-ing", vn: "ảnh hưởng, tác động đến" },
+  "considerably": { ipa: "/kənˈsɪdərəbli/", pos: "adv", vn: "đáng kể, rất nhiều" },
+  "significantly": { ipa: "/sɪɡˈnɪfɪkəntli/", pos: "adv", vn: "một cách đáng kể" },
+  "ocean": { ipa: "/ˈəʊʃn/", pos: "n", vn: "đại dương" },
+  "representative": { ipa: "/ˌreprɪˈzentətɪv/", pos: "n", vn: "đại diện" },
+  "representatives": { ipa: "/ˌreprɪˈzentətɪvz/", pos: "n (pl)", vn: "các đại diện" },
+  "ranks": { ipa: "/ræŋks/", pos: "v/n", vn: "xếp hạng" },
+  "nearly": { ipa: "/ˈnɪəli/", pos: "adv", vn: "gần như, xấp xỉ" },
+  "million": { ipa: "/ˈmɪljən/", pos: "num", vn: "triệu" },
+  "fourth": { ipa: "/fɔːθ/", pos: "ord", vn: "thứ tư" },
+  "alarming": { ipa: "/əˈlɑːmɪŋ/", pos: "adj", vn: "đáng báo động" },
+  "developing": { ipa: "/dɪˈveləpɪŋ/", pos: "adj", vn: "đang phát triển" },
+  "main": { ipa: "/meɪn/", pos: "adj", vn: "chính, chủ yếu" },
+  "cause": { ipa: "/kɔːz/", pos: "n/v", vn: "nguyên nhân; gây ra" },
+  "causes": { ipa: "/ˈkɔːzɪz/", pos: "n (pl)", vn: "các nguyên nhân" },
+  "terrible": { ipa: "/ˈterəbl/", pos: "adj", vn: "khủng khiếp, tồi tệ" },
+  "fact": { ipa: "/fækt/", pos: "n", vn: "sự thật, thực tế" },
+  "probably": { ipa: "/ˈprɒbəbli/", pos: "adv", vn: "có lẽ, có thể" },
+  "occur": { ipa: "/əˈkɜː(r)/", pos: "v", vn: "xảy ra" },
+  "contain": { ipa: "/kənˈteɪn/", pos: "v", vn: "chứa đựng" },
+  "contains": { ipa: "/kənˈteɪnz/", pos: "v", vn: "chứa đựng" },
+  "sea": { ipa: "/siː/", pos: "n", vn: "biển" },
+  "creature": { ipa: "/ˈkriːtʃə(r)/", pos: "n", vn: "sinh vật" },
+  "creatures": { ipa: "/ˈkriːtʃəz/", pos: "n (pl)", vn: "các sinh vật" },
+  "situation": { ipa: "/ˌsɪtʃuˈeɪʃn/", pos: "n", vn: "tình hình, tình huống" },
+  "situations": { ipa: "/ˌsɪtʃuˈeɪʃnz/", pos: "n (pl)", vn: "các tình huống" },
+  "continuing": { ipa: "/kənˈtɪnjuːɪŋ/", pos: "v-ing", vn: "đang tiếp diễn" },
+  "according": { ipa: "/əˈkɔːdɪŋ/", pos: "prep", vn: "theo như (according to)" },
+  "unexpected": { ipa: "/ˌʌnɪkˈspektɪd/", pos: "adj", vn: "bất ngờ, không ngờ tới" },
+  "second": { ipa: "/ˈsekənd/", pos: "n/ord", vn: "giây; thứ hai" },
+  "seconds": { ipa: "/ˈsekəndz/", pos: "n (pl)", vn: "giây (số nhiều)" },
+  "throw": { ipa: "/θrəʊ/", pos: "v", vn: "ném, vứt (throw away)" },
+  "throwing": { ipa: "/ˈθrəʊɪŋ/", pos: "v-ing", vn: "việc vứt bỏ" },
+  "decompose": { ipa: "/ˌdiːkəmˈpəʊz/", pos: "v", vn: "phân hủy" },
+  "company": { ipa: "/ˈkʌmpəni/", pos: "n", vn: "công ty" },
+  "companies": { ipa: "/ˈkʌmpəniz/", pos: "n (pl)", vn: "các công ty" },
+  "enterprise": { ipa: "/ˈentəpraɪz/", pos: "n", vn: "doanh nghiệp" },
+  "enterprises": { ipa: "/ˈentəpraɪzɪz/", pos: "n (pl)", vn: "các doanh nghiệp" },
+  "manage": { ipa: "/ˈmænɪdʒ/", pos: "v", vn: "quản lý, xử lý" },
+  "rubbish": { ipa: "/ˈrʌbɪʃ/", pos: "n", vn: "rác thải" },
+  "pour": { ipa: "/pɔː(r)/", pos: "v", vn: "đổ, xả (chất thải)" },
+  "pouring": { ipa: "/ˈpɔːrɪŋ/", pos: "v-ing", vn: "việc đổ/xả thải" },
+  "river": { ipa: "/ˈrɪvə(r)/", pos: "n", vn: "con sông" },
+  "rivers": { ipa: "/ˈrɪvəz/", pos: "n (pl)", vn: "các con sông" },
+  "stream": { ipa: "/striːm/", pos: "n", vn: "dòng suối" },
+  "streams": { ipa: "/striːmz/", pos: "n (pl)", vn: "các dòng suối" },
+  "government": { ipa: "/ˈɡʌvənmənt/", pos: "n", vn: "chính phủ" },
+  "meanwhile": { ipa: "/ˈmiːnwaɪl/", pos: "adv", vn: "trong khi đó" },
+  "especially": { ipa: "/ɪˈspeʃəli/", pos: "adv", vn: "đặc biệt là" },
+  "remote": { ipa: "/rɪˈməʊt/", pos: "adj", vn: "xa xôi, hẻo lánh" },
+  "disease": { ipa: "/dɪˈziːz/", pos: "n", vn: "bệnh tật" },
+  "diseases": { ipa: "/dɪˈziːzɪz/", pos: "n (pl)", vn: "các loại bệnh" },
+  "cholera": { ipa: "/ˈkɒlərə/", pos: "n", vn: "bệnh tả" },
+  "diarrhea": { ipa: "/ˌdaɪəˈriə/", pos: "n", vn: "bệnh tiêu chảy" },
+  "skin": { ipa: "/skɪn/", pos: "n", vn: "da (skin diseases: bệnh ngoài da)" },
+  "basic": { ipa: "/ˈbeɪsɪk/", pos: "adj", vn: "cơ bản" },
+  "supplied": { ipa: "/səˈplaɪd/", pos: "v-ed", vn: "được cung cấp" },
+  "piped": { ipa: "/paɪpt/", pos: "adj", vn: "dẫn qua đường ống (piped water: nước máy)" },
+  "hygienic": { ipa: "/haɪˈdʒiːnɪk/", pos: "adj", vn: "hợp vệ sinh" },
+  "latrine": { ipa: "/ləˈtriːn/", pos: "n", vn: "nhà vệ sinh" },
+  "latrines": { ipa: "/ləˈtriːnz/", pos: "n (pl)", vn: "nhà vệ sinh" },
+  "filtration": { ipa: "/fɪlˈtreɪʃn/", pos: "n", vn: "sự lọc (water filtration system: hệ thống lọc nước)" },
+  "system": { ipa: "/ˈsɪstəm/", pos: "n", vn: "hệ thống" },
+  "systems": { ipa: "/ˈsɪstəmz/", pos: "n (pl)", vn: "các hệ thống" },
+  "hand-dug": { ipa: "/ˌhænd ˈdʌɡ/", pos: "adj", vn: "đào thủ công bằng tay" },
+  "well": { ipa: "/wel/", pos: "n/adv", vn: "giếng nước; tốt, giỏi" },
+  "wells": { ipa: "/welz/", pos: "n (pl)", vn: "các giếng nước" },
+  "surely": { ipa: "/ˈʃʊəli/", pos: "adv", vn: "chắc chắn" },
+  "marine": { ipa: "/məˈriːn/", pos: "adj", vn: "thuộc về biển" },
+  "died": { ipa: "/daɪd/", pos: "v-ed", vn: "đã chết" },
+  "due": { ipa: "/djuː/", pos: "adj", vn: "do, bởi vì (due to)" },
+  "heavy": { ipa: "/ˈhevi/", pos: "adj", vn: "nặng (heavy chemicals: hóa chất độc hại nặng)" },
+  "constantly": { ipa: "/ˈkɒnstəntli/", pos: "adv", vn: "liên tục, luôn luôn" },
+  "urgent": { ipa: "/ˈɜːdʒənt/", pos: "adj", vn: "cấp bách, khẩn cấp" },
+  "business": { ipa: "/ˈbɪznəs/", pos: "n", vn: "doanh nghiệp, việc kinh doanh" },
+  "businesses": { ipa: "/ˈbɪznəsɪz/", pos: "n (pl)", vn: "các doanh nghiệp" },
+  "responsibility": { ipa: "/rɪˌspɒnsəˈbɪləti/", pos: "n", vn: "trách nhiệm" },
+  "strict": { ipa: "/strɪkt/", pos: "adj", vn: "nghiêm ngặt, khắt khe" },
+  "law": { ipa: "/lɔː/", pos: "n", vn: "luật pháp" },
+  "laws": { ipa: "/lɔːz/", pos: "n (pl)", vn: "các đạo luật" },
+  "prevent": { ipa: "/prɪˈvent/", pos: "v", vn: "ngăn chặn, ngăn ngừa" },
+  "trivial": { ipa: "/ˈtrɪviəl/", pos: "adj", vn: "tầm thường, không quan trọng" },
+  "pressing": { ipa: "/ˈpresɪŋ/", pos: "adj", vn: "cấp bách, khẩn thiết" },
+  "nervous": { ipa: "/ˈnɜːvəs/", pos: "adj", vn: "lo lắng, bồn chồn" },
+  "dangerous": { ipa: "/ˈdeɪndʒərəs/", pos: "adj", vn: "nguy hiểm" },
+
+  // 15-Min & 45-Min Tests + Reading Passages (Recycling & Cycle Washer)
+  "shirt": { ipa: "/ʃɜːt/", pos: "n", vn: "áo sơ mi" },
+  "reservation": { ipa: "/ˌrezəˈveɪʃn/", pos: "n", vn: "sự đặt chỗ trước" },
+  "restaurant": { ipa: "/ˈrestrɒnt/", pos: "n", vn: "nhà hàng" },
+  "nearby": { ipa: "/ˌnɪəˈbaɪ/", pos: "adv/adj", vn: "gần đây" },
+  "shining": { ipa: "/ˈʃaɪnɪŋ/", pos: "v-ing", vn: "đang chiếu sáng" },
+  "lovely": { ipa: "/ˈlʌvli/", pos: "adj", vn: "đáng yêu, đẹp trời" },
+  "noise": { ipa: "/nɔɪz/", pos: "n", vn: "tiếng ồn" },
+  "neighbour": { ipa: "/ˈneɪbə(r)/", pos: "n", vn: "người hàng xóm" },
+  "angry": { ipa: "/ˈæŋɡri/", pos: "adj", vn: "tức giận" },
+  "invite": { ipa: "/ɪnˈvaɪt/", pos: "v", vn: "mời" },
+  "matter": { ipa: "/ˈmætə(r)/", pos: "n/v", vn: "vấn đề; quan trọng (no matter: bất kể)" },
+  "matters": { ipa: "/ˈmætəz/", pos: "n (pl)", vn: "các vấn đề" },
+  "glasses": { ipa: "/ˈɡlɑːsɪz/", pos: "n (pl)", vn: "cặp kính mắt" },
+  "unreliable": { ipa: "/ˌʌnrɪˈlaɪəbl/", pos: "adj", vn: "không đáng tin cậy" },
+  "cry": { ipa: "/kraɪ/", pos: "v", vn: "khóc" },
+  "join": { ipa: "/dʒɔɪn/", pos: "v", vn: "tham gia" },
+  "joining": { ipa: "/ˈdʒɔɪnɪŋ/", pos: "v-ing", vn: "việc tham gia" },
+  "solution": { ipa: "/səˈluːʃn/", pos: "n", vn: "giải pháp" },
+  "renewable": { ipa: "/rɪˈnjuːəbl/", pos: "adj", vn: "có thể tái tạo" },
+  "remarkable": { ipa: "/rɪˈmɑːkəbl/", pos: "adj", vn: "đáng chú ý, xuất sắc" },
+  "resolved": { ipa: "/rɪˈzɒlvd/", pos: "adj/v-ed", vn: "được giải quyết, kiên quyết" },
+  "taught": { ipa: "/tɔːt/", pos: "v-ed/pp", vn: "được dạy" },
+  "fortune": { ipa: "/ˈfɔːtʃuːn/", pos: "n", vn: "vận may, gia tài" },
+  "criteria": { ipa: "/kraɪˈtɪəriə/", pos: "n (pl)", vn: "các tiêu chí" },
+  "regular": { ipa: "/ˈreɡjələ(r)/", pos: "adj", vn: "thường xuyên, đều đặn" },
+  "event": { ipa: "/ɪˈvent/", pos: "n", vn: "sự kiện" },
+  "achievement": { ipa: "/əˈtʃiːvmənt/", pos: "n", vn: "thành tựu" },
+  "concern": { ipa: "/kənˈsɜːn/", pos: "n/v", vn: "mối quan tâm, lo ngại" },
+  "concerns": { ipa: "/kənˈsɜːnz/", pos: "n (pl)", vn: "các vấn đề đáng quan tâm" },
+  "view": { ipa: "/vjuː/", pos: "n", vn: "quan điểm, tầm nhìn" },
+  "views": { ipa: "/vjuːz/", pos: "n (pl)", vn: "các quan điểm" },
+  "edition": { ipa: "/ɪˈdɪʃn/", pos: "n", vn: "ấn bản, phiên bản" },
+  "editions": { ipa: "/ɪˈdɪʃnz/", pos: "n (pl)", vn: "các ấn bản" },
+  "routine": { ipa: "/ruːˈtiːn/", pos: "n", vn: "thói quen, nếp sinh hoạt" },
+  "routines": { ipa: "/ruːˈtiːnz/", pos: "n (pl)", vn: "các thói quen hàng ngày" },
+  "rule": { ipa: "/ruːl/", pos: "n", vn: "quy tắc" },
+  "rules": { ipa: "/ruːlz/", pos: "n (pl)", vn: "các quy tắc" },
+  "addiction": { ipa: "/əˈdɪkʃn/", pos: "n", vn: "sự nghiện" },
+  "addictions": { ipa: "/əˈdɪkʃnz/", pos: "n (pl)", vn: "các chứng nghiện" },
+  "weakness": { ipa: "/ˈwiːknəs/", pos: "n", vn: "điểm yếu" },
+  "rescue": { ipa: "/ˈreskjuː/", pos: "v/n", vn: "giải cứu" },
+  "recover": { ipa: "/rɪˈkʌvə(r)/", pos: "v", vn: "hồi phục" },
+  "gather": { ipa: "/ˈɡæðə(r)/", pos: "v", vn: "tập hợp, thu gom" },
+  "toxic": { ipa: "/ˈtɒksɪk/", pos: "adj", vn: "độc hại" },
+  "disadvantageous": { ipa: "/ˌdɪsædvənˈteɪdʒəs/", pos: "adj", vn: "bất lợi" },
+  "hazardous": { ipa: "/ˈhæzədəs/", pos: "adj", vn: "nguy hiểm, độc hại" },
+  "recommend": { ipa: "/ˌrekəˈmend/", pos: "v", vn: "khuyên, đề xuất" },
+  "scientist": { ipa: "/ˈsaɪəntɪst/", pos: "n", vn: "nhà khoa học" },
+  "scientists": { ipa: "/ˈsaɪəntɪsts/", pos: "n (pl)", vn: "các nhà khoa học" },
+  "avoid": { ipa: "/əˈvɔɪd/", pos: "v", vn: "tránh" },
+  "central": { ipa: "/ˈsentrəl/", pos: "adj", vn: "trung tâm" },
+  "market": { ipa: "/ˈmɑːkɪt/", pos: "n", vn: "chợ, thị trường" },
+  "street": { ipa: "/striːt/", pos: "n", vn: "đường phố" },
+  "streets": { ipa: "/striːts/", pos: "n (pl)", vn: "các con phố" },
+  "voluntary": { ipa: "/ˈvɒləntri/", pos: "adj", vn: "tình nguyện" },
+  "diversity": { ipa: "/daɪˈvɜːsəti/", pos: "n", vn: "sự đa dạng" },
+  "contrast": { ipa: "/ˈkɒntrɑːst/", pos: "n/v", vn: "sự tương phản" },
+  "diffusion": { ipa: "/dɪˈfjuːʒn/", pos: "n", vn: "sự khuếch tán" },
+  "ejection": { ipa: "/ɪˈdʒekʃn/", pos: "n", vn: "sự phun ra, đẩy ra" },
+  "regulation": { ipa: "/ˌreɡjuˈleɪʃn/", pos: "n", vn: "quy định" },
+  "regulations": { ipa: "/ˌreɡjuˈleɪʃnz/", pos: "n (pl)", vn: "các quy định, nội quy" },
+  "allowed": { ipa: "/əˈlaʊd/", pos: "v-ed", vn: "được phép" },
+  "planet": { ipa: "/ˈplænɪt/", pos: "n", vn: "hành tinh" },
+  "future": { ipa: "/ˈfjuːtʃə(r)/", pos: "n/adj", vn: "tương lai" },
+  "generation": { ipa: "/ˌdʒenəˈreɪʃn/", pos: "n", vn: "thế hệ" },
+  "generations": { ipa: "/ˌdʒenəˈreɪʃnz/", pos: "n (pl)", vn: "các thế hệ" },
+  "product": { ipa: "/ˈprɒdʌkt/", pos: "n", vn: "sản phẩm" },
+  "products": { ipa: "/ˈprɒdʌkts/", pos: "n (pl)", vn: "các sản phẩm" },
+  "utilizing": { ipa: "/ˈjuːtəlaɪzɪŋ/", pos: "v-ing", vn: "tận dụng, sử dụng" },
+  "actually": { ipa: "/ˈæktʃuəli/", pos: "adv", vn: "thực sự, trên thực tế" },
+  "whole": { ipa: "/həʊl/", pos: "adj", vn: "toàn bộ" },
+  "careless": { ipa: "/ˈkeələs/", pos: "adj", vn: "bất cẩn, vô tâm" },
+  "point": { ipa: "/pɔɪnt/", pos: "n", vn: "thời điểm, điểm" },
+  "treated": { ipa: "/ˈtriːtɪd/", pos: "v-ed", vn: "đã đối xử" },
+  "sense": { ipa: "/sens/", pos: "n", vn: "ý nghĩa, cảm giác" },
+  "converting": { ipa: "/kənˈvɜːtɪŋ/", pos: "v-ing", vn: "chuyển đổi, biến đổi" },
+  "trash": { ipa: "/træʃ/", pos: "n", vn: "rác thải" },
+  "landfill": { ipa: "/ˈlændfɪl/", pos: "n", vn: "bãi chôn lấp rác" },
+  "landfills": { ipa: "/ˈlændfɪlz/", pos: "n (pl)", vn: "các bãi chôn lấp rác" },
+  "passing": { ipa: "/ˈpɑːsɪŋ/", pos: "adj/v-ing", vn: "trôi qua" },
+  "population": { ipa: "/ˌpɒpjuˈleɪʃn/", pos: "n", vn: "dân số" },
+  "quantity": { ipa: "/ˈkwɒntəti/", pos: "n", vn: "số lượng" },
+  "production": { ipa: "/prəˈdʌkʃn/", pos: "n", vn: "sự sản xuất, tạo ra" },
+  "manifolds": { ipa: "/ˈmænɪfəʊldz/", pos: "adv/n", vn: "gấp nhiều lần" },
+  "space": { ipa: "/speɪs/", pos: "n", vn: "không gian, diện tích" },
+  "available": { ipa: "/əˈveɪləbl/", pos: "adj", vn: "có sẵn" },
+  "obviously": { ipa: "/ˈɒbviəsli/", pos: "adv", vn: "rõ ràng là" },
+  "judiciously": { ipa: "/dʒuˈdɪʃəsli/", pos: "adv", vn: "một cách khôn ngoan, hợp lý" },
+  "entomb": { ipa: "/ɪnˈtuːm/", pos: "v", vn: "chôn vùi" },
+  "burry": { ipa: "/ˈberi/", pos: "v", vn: "chôn lấp (dạng viết khác của bury)" },
+  "bury": { ipa: "/ˈberi/", pos: "v", vn: "chôn cất, chôn lấp" },
+  "hide": { ipa: "/haɪd/", pos: "v", vn: "che giấu" },
+  "dump": { ipa: "/dʌmp/", pos: "v", vn: "đổ bỏ, thải rác" },
+  "felt": { ipa: "/felt/", pos: "v (past)", vn: "đã cảm thấy" },
+  "hour": { ipa: "/ˈaʊə(r)/", pos: "n", vn: "giờ đồng hồ" },
+  "hours": { ipa: "/ˈaʊəz/", pos: "n (pl)", vn: "nhiều giờ" },
+  "weight": { ipa: "/weɪt/", pos: "n", vn: "cân nặng (lose weight: giảm cân)" },
+  "invented": { ipa: "/ɪnˈventɪd/", pos: "v-ed", vn: "đã phát minh ra" },
+  "invention": { ipa: "/ɪnˈvenʃn/", pos: "n", vn: "phát minh" },
+  "washer": { ipa: "/ˈwɒʃə(r)/", pos: "n", vn: "máy giặt (cycle washer: máy giặt đạp xe)" },
+  "ride": { ipa: "/raɪd/", pos: "n/v", vn: "chuyến đạp xe; đạp xe" },
+  "user": { ipa: "/ˈjuːzə(r)/", pos: "n", vn: "người sử dụng" },
+  "workout": { ipa: "/ˈwɜːkaʊt/", pos: "n", vn: "buổi tập thể dục" },
+  "noticed": { ipa: "/ˈnəʊtɪst/", pos: "v-ed", vn: "đã nhận thấy" },
+  "straight": { ipa: "/streɪt/", pos: "adv/adj", vn: "thẳng, ngay lập tức" },
+  "garden": { ipa: "/ˈɡɑːdn/", pos: "n", vn: "khu vườn" },
+  "fresh": { ipa: "/freʃ/", pos: "adj", vn: "trong lành, tươi mới" },
+  "afterward": { ipa: "/ˈɑːftəwəd/", pos: "adv", vn: "sau đó" },
+  "generally": { ipa: "/ˈdʒenrəli/", pos: "adv", vn: "thông thường" },
+  "machine": { ipa: "/məˈʃiːn/", pos: "n", vn: "cái máy" },
+  "liter": { ipa: "/ˈliːtə(r)/", pos: "n", vn: "lít" },
+  "liters": { ipa: "/ˈliːtəz/", pos: "n (pl)", vn: "lít (số nhiều)" },
+  "carrier": { ipa: "/ˈkæriə(r)/", pos: "n", vn: "túi xách đồ (carrier bag)" },
+  "normally": { ipa: "/ˈnɔːməli/", pos: "adv", vn: "thông thường" },
+  "dry": { ipa: "/draɪ/", pos: "v/adj", vn: "làm khô, sấy khô; khô ráo" },
+  "boss": { ipa: "/bɒs/", pos: "n", vn: "ông chủ, sếp" },
+  "popular": { ipa: "/ˈpɒpjələ(r)/", pos: "adj", vn: "phổ biến, được ưa chuộng" },
+  "fit": { ipa: "/fɪt/", pos: "adj/v", vn: "cân đối, khỏe khoắn; vừa vặn" },
+  "significance": { ipa: "/sɪɡˈnɪfɪkəns/", pos: "n", vn: "tầm quan trọng, ý nghĩa" },
+  "physical": { ipa: "/ˈfɪzɪkl/", pos: "adj", vn: "thuộc thể chất" },
+  "ingenious": { ipa: "/ɪnˈdʒiːniəs/", pos: "adj", vn: "khéo léo, tài tình, độc đáo" },
+  "method": { ipa: "/ˈmeθəd/", pos: "n", vn: "phương pháp" },
+  "methods": { ipa: "/ˈmeθədz/", pos: "n (pl)", vn: "các phương pháp" },
+  "ran": { ipa: "/ræn/", pos: "v (past)", vn: "đã điều hành, quản lý (quá khứ của run)" },
+  "managed": { ipa: "/ˈmænɪdʒd/", pos: "v-ed", vn: "đã quản lý, điều hành" },
+  "concerned": { ipa: "/kənˈsɜːnd/", pos: "adj", vn: "quan tâm, lo ngại" },
+  "decreased": { ipa: "/dɪˈkriːst/", pos: "v-ed", vn: "được giảm xuống" },
+  "assists": { ipa: "/əˈsɪsts/", pos: "v", vn: "giúp đỡ, hỗ trợ" },
+  "dishes": { ipa: "/ˈdɪʃɪz/", pos: "n (pl)", vn: "bát đĩa" },
+  "gains": { ipa: "/ɡeɪnz/", pos: "v", vn: "tăng (gain weight: tăng cân)" },
+  "garment": { ipa: "/ˈɡɑːmənt/", pos: "n", vn: "quần áo, trang phục" },
+  "garments": { ipa: "/ˈɡɑːmənts/", pos: "n (pl)", vn: "quần áo, hàng may mặc" },
+  "require": { ipa: "/rɪˈkwaɪə(r)/", pos: "v", vn: "đòi hỏi, yêu cầu" },
+  "function": { ipa: "/ˈfʌŋkʃn/", pos: "v/n", vn: "hoạt động, vận hành; chức năng" },
+  "confident": { ipa: "/ˈkɒnfɪdənt/", pos: "adj", vn: "tự tin, tin tưởng" },
+  "effectiveness": { ipa: "/ɪˈfektɪvnəs/", pos: "n", vn: "tính hiệu quả" },
+  "campus": { ipa: "/ˈkæmpəs/", pos: "n", vn: "khuôn viên trường học" },
+  "pity": { ipa: "/ˈpɪti/", pos: "n", vn: "điều đáng tiếc" },
+  "unlucky": { ipa: "/ʌnˈlʌki/", pos: "adj", vn: "không may mắn" },
+  "paper": { ipa: "/ˈpeɪpə(r)/", pos: "n", vn: "giấy" },
+  "reduction": { ipa: "/rɪˈdʌkʃn/", pos: "n", vn: "sự cắt giảm" },
+  "hesitate": { ipa: "/ˈhezɪteɪt/", pos: "v", vn: "do dự, ngần ngại" },
+  "wood": { ipa: "/wʊd/", pos: "n", vn: "gỗ, củi" },
+  "dried": { ipa: "/draɪd/", pos: "adj/v-ed", vn: "khô, được phơi khô" },
+  "bush": { ipa: "/bʊʃ/", pos: "n", vn: "bụi cây, cành khô" },
+
+  // High-frequency Grammar, Pronouns, Prepositions & Common Verbs
+  "the": { ipa: "/ðə/ | /ði/", pos: "art", vn: "mạo từ xác định (cái, con, người)" },
+  "a": { ipa: "/ə/ | /eɪ/", pos: "art", vn: "một" },
+  "an": { ipa: "/ən/ | /æn/", pos: "art", vn: "một (trước nguyên âm)" },
+  "and": { ipa: "/ænd/", pos: "conj", vn: "và" },
+  "or": { ipa: "/ɔː(r)/", pos: "conj", vn: "hoặc, hay là" },
+  "but": { ipa: "/bʌt/", pos: "conj", vn: "nhưng" },
+  "so": { ipa: "/səʊ/", pos: "conj/adv", vn: "vì vậy; rất" },
+  "because": { ipa: "/bɪˈkɒz/", pos: "conj", vn: "bởi vì" },
+  "if": { ipa: "/ɪf/", pos: "conj", vn: "nếu" },
+  "when": { ipa: "/wen/", pos: "conj/adv", vn: "khi, lúc nào" },
+  "where": { ipa: "/weə(r)/", pos: "adv/conj", vn: "ở đâu, nơi mà" },
+  "who": { ipa: "/huː/", pos: "pron", vn: "ai, người mà" },
+  "which": { ipa: "/wɪtʃ/", pos: "pron", vn: "cái nào, điều mà" },
+  "that": { ipa: "/ðæt/", pos: "pron/conj", vn: "đó, rằng, mà" },
+  "this": { ipa: "/ðɪs/", pos: "pron/det", vn: "này, điều này" },
+  "these": { ipa: "/ðiːz/", pos: "pron/det", vn: "những cái này" },
+  "what": { ipa: "/wɒt/", pos: "pron", vn: "cái gì, điều gì" },
+  "how": { ipa: "/haʊ/", pos: "adv", vn: "như thế nào, bao nhiêu" },
+  "i": { ipa: "/aɪ/", pos: "pron", vn: "tôi, tớ" },
+  "you": { ipa: "/juː/", pos: "pron", vn: "bạn, các bạn" },
+  "he": { ipa: "/hiː/", pos: "pron", vn: "anh ấy, ông ấy" },
+  "she": { ipa: "/ʃiː/", pos: "pron", vn: "cô ấy, bà ấy" },
+  "it": { ipa: "/ɪt/", pos: "pron", vn: "nó" },
+  "we": { ipa: "/wiː/", pos: "pron", vn: "chúng tôi, chúng ta" },
+  "they": { ipa: "/ðeɪ/", pos: "pron", vn: "họ, chúng" },
+  "me": { ipa: "/miː/", pos: "pron", vn: "tôi (tân ngữ)" },
+  "him": { ipa: "/hɪm/", pos: "pron", vn: "anh ấy (tân ngữ)" },
+  "her": { ipa: "/hɜː(r)/", pos: "pron/det", vn: "cô ấy; của cô ấy" },
+  "us": { ipa: "/ʌs/", pos: "pron", vn: "chúng tôi (tân ngữ)" },
+  "them": { ipa: "/ðem/", pos: "pron", vn: "họ (tân ngữ)" },
+  "my": { ipa: "/maɪ/", pos: "det", vn: "của tôi" },
+  "your": { ipa: "/jɔː(r)/", pos: "det", vn: "của bạn" },
+  "his": { ipa: "/hɪz/", pos: "det", vn: "của anh ấy" },
+  "its": { ipa: "/ɪts/", pos: "det", vn: "của nó" },
+  "our": { ipa: "/ˈaʊə(r)/", pos: "det", vn: "của chúng ta" },
+  "their": { ipa: "/ðeə(r)/", pos: "det", vn: "của họ" },
+  "in": { ipa: "/ɪn/", pos: "prep", vn: "trong, ở trong" },
+  "on": { ipa: "/ɒn/", pos: "prep", vn: "trên, vào" },
+  "at": { ipa: "/æt/", pos: "prep", vn: "tại, ở, lúc" },
+  "to": { ipa: "/tuː/ | /tə/", pos: "prep", vn: "tới, đến, để" },
+  "for": { ipa: "/fɔː(r)/", pos: "prep", vn: "cho, dành cho, vì" },
+  "with": { ipa: "/wɪð/", pos: "prep", vn: "với, cùng với" },
+  "from": { ipa: "/frɒm/", pos: "prep", vn: "từ" },
+  "of": { ipa: "/ɒv/ | /əv/", pos: "prep", vn: "của" },
+  "by": { ipa: "/baɪ/", pos: "prep", vn: "bởi, bằng" },
+  "about": { ipa: "/əˈbaʊt/", pos: "prep", vn: "về, khoảng" },
+  "into": { ipa: "/ˈɪntuː/", pos: "prep", vn: "vào trong, thành" },
+  "over": { ipa: "/ˈəʊvə(r)/", pos: "prep", vn: "qua, trên" },
+  "after": { ipa: "/ˈɑːftə(r)/", pos: "prep/conj", vn: "sau, sau khi" },
+  "before": { ipa: "/bɪˈfɔː(r)/", pos: "prep/conj", vn: "trước, trước khi" },
+  "around": { ipa: "/əˈraʊnd/", pos: "prep/adv", vn: "xung quanh" },
+  "as": { ipa: "/æz/", pos: "conj/prep", vn: "như là, khi" },
+  "than": { ipa: "/ðæn/", pos: "conj", vn: "hơn" },
+  "is": { ipa: "/ɪz/", pos: "v", vn: "là, thì, ở" },
+  "am": { ipa: "/æm/", pos: "v", vn: "là, thì, ở" },
+  "are": { ipa: "/ɑː(r)/", pos: "v", vn: "là, thì, ở" },
+  "was": { ipa: "/wɒz/", pos: "v", vn: "đã là, đã ở" },
+  "were": { ipa: "/wɜː(r)/", pos: "v", vn: "đã là, đã ở" },
+  "be": { ipa: "/biː/", pos: "v", vn: "thì, là, ở" },
+  "been": { ipa: "/biːn/", pos: "v-pp", vn: "đã từng, đã được" },
+  "being": { ipa: "/ˈbiːɪŋ/", pos: "v-ing", vn: "đang được, đang là" },
+  "have": { ipa: "/hæv/", pos: "v", vn: "có, ăn/uống" },
+  "has": { ipa: "/hæz/", pos: "v", vn: "có" },
+  "had": { ipa: "/hæd/", pos: "v", vn: "đã có" },
+  "having": { ipa: "/ˈhævɪŋ/", pos: "v-ing", vn: "đang có" },
+  "do": { ipa: "/duː/", pos: "v", vn: "làm" },
+  "does": { ipa: "/dʌz/", pos: "v", vn: "làm" },
+  "did": { ipa: "/dɪd/", pos: "v", vn: "đã làm" },
+  "doing": { ipa: "/ˈduːɪŋ/", pos: "v-ing", vn: "đang làm, việc làm" },
+  "done": { ipa: "/dʌn/", pos: "v-pp", vn: "được hoàn thành" },
+  "will": { ipa: "/wɪl/", pos: "modal v", vn: "sẽ" },
+  "would": { ipa: "/wʊd/", pos: "modal v", vn: "sẽ (lịch sự / giả định)" },
+  "should": { ipa: "/ʃʊd/", pos: "modal v", vn: "nên" },
+  "must": { ipa: "/mʌst/", pos: "modal v", vn: "phải" },
+  "can": { ipa: "/kæn/", pos: "modal v", vn: "có thể" },
+  "could": { ipa: "/kʊd/", pos: "modal v", vn: "có thể" },
+  "may": { ipa: "/meɪ/", pos: "modal v", vn: "có thể, có lẽ" },
+  "not": { ipa: "/nɒt/", pos: "adv", vn: "không" },
+  "no": { ipa: "/nəʊ/", pos: "det/adv", vn: "không" },
+  "yes": { ipa: "/jes/", pos: "adv", vn: "vâng, có" },
+  "all": { ipa: "/ɔːl/", pos: "det/pron", vn: "tất cả" },
+  "some": { ipa: "/sʌm/", pos: "det", vn: "một vài, một số" },
+  "any": { ipa: "/ˈeni/", pos: "det", vn: "bất kỳ" },
+  "many": { ipa: "/ˈmeni/", pos: "det", vn: "nhiều" },
+  "much": { ipa: "/mʌtʃ/", pos: "det/adv", vn: "nhiều" },
+  "more": { ipa: "/mɔː(r)/", pos: "det/adv", vn: "nhiều hơn" },
+  "most": { ipa: "/məʊst/", pos: "det/adv", vn: "hầu hết, nhất" },
+  "each": { ipa: "/iːtʃ/", pos: "det", vn: "mỗi" },
+  "every": { ipa: "/ˈevri/", pos: "det", vn: "mọi, mỗi" },
+  "everyone": { ipa: "/ˈevriwʌn/", pos: "pron", vn: "mọi người" },
+  "always": { ipa: "/ˈɔːlweɪz/", pos: "adv", vn: "luôn luôn" },
+  "often": { ipa: "/ˈɒfn/", pos: "adv", vn: "thường xuyên" },
+  "never": { ipa: "/ˈnevə(r)/", pos: "adv", vn: "không bao giờ" },
+  "now": { ipa: "/naʊ/", pos: "adv", vn: "bây giờ" },
+  "today": { ipa: "/təˈdeɪ/", pos: "adv", vn: "hôm nay" },
+  "day": { ipa: "/deɪ/", pos: "n", vn: "ngày" },
+  "days": { ipa: "/deɪz/", pos: "n (pl)", vn: "những ngày" },
+  "week": { ipa: "/wiːk/", pos: "n", vn: "tuần" },
+  "month": { ipa: "/mʌnθ/", pos: "n", vn: "tháng" },
+  "year": { ipa: "/jɪə(r)/", pos: "n", vn: "năm" },
+  "years": { ipa: "/jɪəz/", pos: "n (pl)", vn: "nhiều năm" },
+  "time": { ipa: "/taɪm/", pos: "n", vn: "thời gian, lần" },
+  "times": { ipa: "/taɪmz/", pos: "n (pl)", vn: "lần, thời điểm" },
+  "people": { ipa: "/ˈpiːpl/", pos: "n (pl)", vn: "mọi người, người dân" },
+  "person": { ipa: "/ˈpɜːsn/", pos: "n", vn: "một người" },
+  "student": { ipa: "/ˈstjuːdnt/", pos: "n", vn: "học sinh, sinh viên" },
+  "students": { ipa: "/ˈstjuːdnts/", pos: "n (pl)", vn: "các học sinh, sinh viên" },
+  "teacher": { ipa: "/ˈtiːtʃə(r)/", pos: "n", vn: "giáo viên" },
+  "school": { ipa: "/skuːl/", pos: "n", vn: "trường học" },
+  "schools": { ipa: "/skuːlz/", pos: "n (pl)", vn: "các trường học" },
+  "home": { ipa: "/həʊm/", pos: "n/adv", vn: "nhà, tổ ấm" },
+  "homes": { ipa: "/həʊmz/", pos: "n (pl)", vn: "những ngôi nhà" },
+  "house": { ipa: "/haʊs/", pos: "n", vn: "ngôi nhà" },
+  "make": { ipa: "/meɪk/", pos: "v", vn: "làm, tạo ra" },
+  "makes": { ipa: "/meɪks/", pos: "v", vn: "làm cho" },
+  "making": { ipa: "/ˈmeɪkɪŋ/", pos: "v-ing", vn: "đang làm, việc tạo ra" },
+  "made": { ipa: "/meɪd/", pos: "v-ed/pp", vn: "được làm" },
+  "take": { ipa: "/teɪk/", pos: "v", vn: "lấy, mất (thời gian)" },
+  "takes": { ipa: "/teɪks/", pos: "v", vn: "mất (thời gian), đưa" },
+  "taking": { ipa: "/ˈteɪkɪŋ/", pos: "v-ing", vn: "đang thực hiện, hấp thụ" },
+  "use": { ipa: "/juːz/ | /juːs/", pos: "v/n", vn: "sử dụng; việc sử dụng" },
+  "used": { ipa: "/juːzd/ | /juːst/", pos: "v-ed/adj", vn: "đã qua sử dụng; từng" },
+  "using": { ipa: "/ˈjuːzɪŋ/", pos: "v-ing", vn: "việc sử dụng" },
+  "get": { ipa: "/ɡet/", pos: "v", vn: "nhận được, trở nên" },
+  "gets": { ipa: "/ɡets/", pos: "v", vn: "trở nên, nhận được" },
+  "getting": { ipa: "/ˈɡetɪŋ/", pos: "v-ing", vn: "đang lấy, mua" },
+  "go": { ipa: "/ɡəʊ/", pos: "v", vn: "đi" },
+  "going": { ipa: "/ˈɡəʊɪŋ/", pos: "v-ing", vn: "đang đi, sắp" },
+  "come": { ipa: "/kʌm/", pos: "v", vn: "đến" },
+  "came": { ipa: "/keɪm/", pos: "v (past)", vn: "đã đến" },
+  "see": { ipa: "/siː/", pos: "v", vn: "nhìn thấy" },
+  "know": { ipa: "/nəʊ/", pos: "v", vn: "biết" },
+  "think": { ipa: "/θɪŋk/", pos: "v", vn: "nghĩ" },
+  "feel": { ipa: "/fiːl/", pos: "v", vn: "cảm thấy" },
+  "feels": { ipa: "/fiːlz/", pos: "v", vn: "cảm thấy" },
+  "good": { ipa: "/ɡʊd/", pos: "adj", vn: "tốt" },
+  "better": { ipa: "/ˈbetə(r)/", pos: "adj", vn: "tốt hơn" },
+  "best": { ipa: "/best/", pos: "adj", vn: "tốt nhất" },
+  "new": { ipa: "/njuː/", pos: "adj", vn: "mới" },
+  "old": { ipa: "/əʊld/", pos: "adj", vn: "cũ, già" },
+  "big": { ipa: "/bɪɡ/", pos: "adj", vn: "to, lớn" },
+  "great": { ipa: "/ɡreɪt/", pos: "adj", vn: "tuyệt vời, lớn" },
+  "important": { ipa: "/ɪmˈpɔːtnt/", pos: "adj", vn: "quan trọng" },
+  "way": { ipa: "/weɪ/", pos: "n", vn: "cách thức, con đường" },
+  "ways": { ipa: "/weɪz/", pos: "n (pl)", vn: "các cách thức" },
+  "thing": { ipa: "/θɪŋ/", pos: "n", vn: "điều, thứ" },
+  "things": { ipa: "/θɪŋz/", pos: "n (pl)", vn: "nhiều thứ" },
+  "word": { ipa: "/wɜːd/", pos: "n", vn: "từ vựng" },
+  "sentence": { ipa: "/ˈsentəns/", pos: "n", vn: "câu" },
+  "sentences": { ipa: "/ˈsentənsɪz/", pos: "n (pl)", vn: "các câu" },
+  "question": { ipa: "/ˈkwestʃən/", pos: "n", vn: "câu hỏi" },
+  "questions": { ipa: "/ˈkwestʃənz/", pos: "n (pl)", vn: "các câu hỏi" },
+  "answer": { ipa: "/ˈɑːnsə(r)/", pos: "n/v", vn: "câu trả lời; trả lời" },
+  "passage": { ipa: "/ˈpæsɪdʒ/", pos: "n", vn: "đoạn văn" },
+  "paragraph": { ipa: "/ˈpærəɡrɑːf/", pos: "n", vn: "đoạn văn" },
+  "meaning": { ipa: "/ˈmiːnɪŋ/", pos: "n", vn: "ý nghĩa" },
+  "closest": { ipa: "/ˈkləʊsɪst/", pos: "adj", vn: "gần nhất (đồng nghĩa)" },
+  "opposite": { ipa: "/ˈɒpəzɪt/", pos: "adj", vn: "trái ngược (trái nghĩa)" },
+  "following": { ipa: "/ˈfɒləʊɪŋ/", pos: "adj", vn: "sau đây" },
+  "correct": { ipa: "/kəˈrekt/", pos: "adj", vn: "đúng, chính xác" },
+  "correction": { ipa: "/kəˈrekʃn/", pos: "n", vn: "sự sửa lỗi" },
+  "underlined": { ipa: "/ˌʌndəˈlaɪnd/", pos: "adj", vn: "được gạch chân" },
+  "blank": { ipa: "/blæŋk/", pos: "n", vn: "chỗ trống" },
+  "blanks": { ipa: "/blæŋks/", pos: "n (pl)", vn: "các chỗ trống" },
+  "phrase": { ipa: "/freɪz/", pos: "n", vn: "cụm từ" },
+  "exchange": { ipa: "/ɪksˈtʃeɪndʒ/", pos: "n", vn: "đoạn hội thoại" },
+  "exchanges": { ipa: "/ɪksˈtʃeɪndʒɪz/", pos: "n (pl)", vn: "các đoạn hội thoại" }
+};
+
+/**
+ * Lookup any English word with smart stemming & morphological fallback.
+ */
+function lookupWordInfo(rawWord) {
+  const clean = rawWord.replace(/^[^a-zA-Z0-9'-]+|[^a-zA-Z0-9'-]+$/g, '').trim();
+  const lower = clean.toLowerCase();
+  if (!lower) return null;
+
+  if (DICTIONARY[lower]) {
+    return { word: clean, ...DICTIONARY[lower], lemmaNote: null };
+  }
+
+  // Handle hyphenated compound words
+  if (lower.includes('-')) {
+    const parts = lower.split('-');
+    const meanings = parts.map(p => DICTIONARY[p]?.vn).filter(Boolean);
+    if (meanings.length > 0) {
+      return {
+        word: clean,
+        ipa: parts.map(p => (DICTIONARY[p]?.ipa || `/${p}/`).replace(/\//g, '')).join('-'),
+        pos: "compound",
+        vn: meanings.join(" + "),
+        lemmaNote: `Từ ghép gồm: ${parts.join(' + ')}`
+      };
+    }
+  }
+
+  // Morphological stemming candidates
+  const candidates = [];
+  if (lower.endsWith("ies") && lower.length > 4) candidates.push(lower.slice(0, -3) + "y");
+  if (lower.endsWith("ied") && lower.length > 4) candidates.push(lower.slice(0, -3) + "y");
+  if (lower.endsWith("es") && lower.length > 3) candidates.push(lower.slice(0, -2));
+  if (lower.endsWith("s") && lower.length > 2) candidates.push(lower.slice(0, -1));
+  if (lower.endsWith("ed") && lower.length > 3) {
+    candidates.push(lower.slice(0, -2));
+    candidates.push(lower.slice(0, -1));
+  }
+  if (lower.endsWith("ing") && lower.length > 4) {
+    candidates.push(lower.slice(0, -3));
+    candidates.push(lower.slice(0, -3) + "e");
+  }
+  if (lower.endsWith("ly") && lower.length > 4) candidates.push(lower.slice(0, -2));
+  if (lower.endsWith("er") && lower.length > 3) {
+    candidates.push(lower.slice(0, -2));
+    candidates.push(lower.slice(0, -1));
+  }
+
+  for (const cand of candidates) {
+    if (DICTIONARY[cand]) {
+      return {
+        word: clean,
+        ipa: DICTIONARY[cand].ipa,
+        pos: DICTIONARY[cand].pos,
+        vn: DICTIONARY[cand].vn,
+        lemmaNote: `Từ gốc: "${cand}"`
+      };
+    }
+  }
+
+  // Proper nouns & geographical entities in Unit 2
+  const properNouns = {
+    "tommy": { ipa: "/ˈtɒmi/", pos: "n (tên riêng)", vn: "Tommy (tên riêng)" },
+    "david": { ipa: "/ˈdeɪvɪd/", pos: "n (tên riêng)", vn: "David (tên riêng)" },
+    "thompson": { ipa: "/ˈtɒmpsn/", pos: "n (tên riêng)", vn: "Thompson (tên riêng)" },
+    "linda": { ipa: "/ˈlɪndə/", pos: "n (tên riêng)", vn: "Linda (tên riêng)" },
+    "john": { ipa: "/dʒɒn/", pos: "n (tên riêng)", vn: "John (tên riêng)" },
+    "mike": { ipa: "/maɪk/", pos: "n (tên riêng)", vn: "Mike (tên riêng)" },
+    "kate": { ipa: "/keɪt/", pos: "n (tên riêng)", vn: "Kate (tên riêng)" },
+    "rosie": { ipa: "/ˈrəʊzi/", pos: "n (tên riêng)", vn: "Rosie (tên riêng)" },
+    "mark": { ipa: "/mɑːk/", pos: "n (tên riêng)", vn: "Mark (tên riêng)" },
+    "alex": { ipa: "/ˈælɪks/", pos: "n (tên riêng)", vn: "Alex (tên riêng)" },
+    "gadsden": { ipa: "/ˈɡædzdən/", pos: "n (họ)", vn: "Gadsden (họ tiếng Anh)" },
+    "mars": { ipa: "/mɑːz/", pos: "n", vn: "Sao Hỏa" },
+    "phu": { ipa: "/fuː/", pos: "n (địa danh)", vn: "Phú (Phú Quốc)" },
+    "quoc": { ipa: "/kwɒk/", pos: "n (địa danh)", vn: "Quốc (Đảo Phú Quốc)" },
+    "cgv": { ipa: "/ˌsiː dʒiː ˈviː/", pos: "n", vn: "Hệ thống rạp chiếu phim CGV" },
+    "singapore": { ipa: "/ˌsɪŋəˈpɔː(r)/", pos: "n (quốc gia)", vn: "Đất nước Singapore" },
+    "london": { ipa: "/ˈlʌndən/", pos: "n (địa danh)", vn: "Thủ đô Luân Đôn (Anh)" },
+    "america": { ipa: "/əˈmerɪkə/", pos: "n (địa danh)", vn: "Châu Mỹ / Nước Mỹ" },
+    "australia": { ipa: "/ɒˈstreɪliə/", pos: "n (quốc gia)", vn: "Nước Úc" },
+    "southeast": { ipa: "/ˌsaʊθˈiːst/", pos: "n/adj", vn: "Đông Nam (Southeast Asia: Đông Nam Á)" },
+    "asia": { ipa: "/ˈeɪʒə/", pos: "n", vn: "Châu Á" },
+    "thailand": { ipa: "/ˈtaɪlænd/", pos: "n (quốc gia)", vn: "Thái Lan" },
+    "vietnam": { ipa: "/ˌvjetˈnæm/", pos: "n (quốc gia)", vn: "Việt Nam" },
+    "vietnamese": { ipa: "/ˌvjetnəˈmiːz/", pos: "adj/n", vn: "Người Việt Nam / thuộc Việt Nam" },
+    "malaysia": { ipa: "/məˈleɪʒə/", pos: "n (quốc gia)", vn: "Malaysia" },
+    "indonesia": { ipa: "/ˌɪndəˈniːʒə/", pos: "n (quốc gia)", vn: "Indonesia" },
+    "philippines": { ipa: "/ˈfɪlɪpiːnz/", pos: "n (quốc gia)", vn: "Philippines" },
+    "china": { ipa: "/ˈtʃaɪnə/", pos: "n (quốc gia)", vn: "Trung Quốc" },
+    "earth": { ipa: "/ɜːθ/", pos: "n", vn: "Trái Đất" },
+    "january": { ipa: "/ˈdʒænjuəri/", pos: "n", vn: "Tháng Giêng (Tháng 1)" },
+    "monday": { ipa: "/ˈmʌndeɪ/", pos: "n", vn: "Thứ Hai" },
+    "hoa": { ipa: "/hwɑː/", pos: "n (tên riêng)", vn: "Hoa (Nhà hàng Hoa Sữa)" },
+    "sua": { ipa: "/suːə/", pos: "n (tên riêng)", vn: "Sữa (Nhà hàng Hoa Sữa)" }
+  };
+
+  if (properNouns[lower]) {
+    return { word: clean, ...properNouns[lower], lemmaNote: null };
+  }
+
+  if (/^\d+/.test(lower)) {
+    return { word: clean, ipa: "/ˈnʌmbə/", pos: "num", vn: `Số / mốc thời gian: ${clean}`, lemmaNote: null };
+  }
+
+  return {
+    word: clean,
+    ipa: `/${lower}/`,
+    pos: "word",
+    vn: `Từ tiếng Anh "${clean}" (Bấm loa để nghe phát âm chuẩn)`,
+    lemmaNote: "Đã phát âm thanh chuẩn từ hệ thống giọng đọc tiếng Anh."
+  };
+}
+
+/* ============================================================================
+   2. SPEECH SYNTHESIS (TTS) ENGINE
+   ============================================================================ */
+function speakText(text) {
+  if (!text) return;
+  const cleanText = text.replace(/[_/]+/g, ' ').trim();
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'en-US';
+    const rateEl = document.getElementById('speechRateSelect');
+    utterance.rate = rateEl ? parseFloat(rateEl.value) : 0.95;
+    utterance.pitch = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const preferredVoice = voices.find(v => v.lang.includes('en-GB') || v.lang.includes('en-US')) || voices.find(v => v.lang.startsWith('en'));
+    if (preferredVoice) utterance.voice = preferredVoice;
+
+    window.speechSynthesis.speak(utterance);
+  }
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+}
+
+/* ============================================================================
+   3. COMPLETE UNIT 2 STUDY TABLES & ALL EXERCISES + TESTS
+   ============================================================================ */
+const STUDY_VOCAB = [
+  { stt: 1, words: [{ w: "Youth Union", ipa: "/juːθ ˈjuːnjən/", pos: "np", vn: "Đoàn Thanh niên" }] },
+  { stt: 2, words: [{ w: "Adopt", ipa: "/əˈdɒpt/", pos: "v", vn: "nhận làm con nuôi; áp dụng, theo đuổi (lối sống xanh)" }] },
+  { stt: 3, words: [{ w: "Ceremony", ipa: "/ˈserəməni/", pos: "n", vn: "nghi thức, nghi lễ" }] },
+  { stt: 4, words: [{ w: "Carbon footprint", ipa: "/ˈkɑːbən ˈfʊtprɪnt/", pos: "n", vn: "dấu chân các-bon (lượng khí nhà kính chủ yếu là CO2 thải vào khí quyển bởi hoạt động của con người)" }] },
+  { stt: 5, words: [{ w: "Household appliances", ipa: "/ˈhaʊshəʊld əˈplaɪənsɪz/", pos: "np", vn: "thiết bị gia dụng" }] },
+  { stt: 6, words: [{ w: "Eco-friendly", ipa: "/ˌiːkəʊ ˈfrendli/", pos: "adj", vn: "thân thiện với môi trường" }] },
+  { stt: 7, words: [{ w: "Sustainable", ipa: "/səˈsteɪnəbl/", pos: "adj", vn: "bền vững, lâu dài" }] },
+  { stt: 8, words: [{ w: "Energy bill", ipa: "/ˈenədʒi bɪl/", pos: "np", vn: "hóa đơn tiền điện / năng lượng" }] },
+  { stt: 9, words: [{ w: "Explosion", ipa: "/ɪkˈspləʊʒn/", pos: "n", vn: "sự bùng nổ, sự phát triển ồ ạt" }] },
+  { stt: 10, words: [{ w: "Organic", ipa: "/ɔːˈɡænɪk/", pos: "adj", vn: "thuộc hữu cơ" }] },
+  { stt: 11, words: [
+      { w: "Harmful", ipa: "/ˈhɑːmfl/", pos: "adj", vn: "gây tai hại, có hại" },
+      { w: "Harmless", ipa: "/ˈhɑːmləs/", pos: "adj", vn: "vô hại" },
+      { w: "Unharmed", ipa: "/ʌnˈhɑːmd/", pos: "adj", vn: "bình yên vô sự (không bị tổn hại); nguyên vẹn, toàn vẹn" },
+      { w: "Harm", ipa: "/hɑːm/", pos: "n / v", vn: "sự tổn hại / gây hại" }
+  ]},
+  { stt: 12, words: [{ w: "Chemical", ipa: "/ˈkemɪkl/", pos: "n / adj", vn: "hóa chất / thuộc hóa học" }] },
+  { stt: 13, words: [{ w: "Refillable", ipa: "/ˌriːˈfɪləbl/", pos: "adj", vn: "có thể nạp lại, đổ đầy lại" }] },
+  { stt: 14, words: [{ w: "Sort", ipa: "/sɔːt/", pos: "n / v", vn: "loại, thứ, hạng / phân loại" }] },
+  { stt: 15, words: [{ w: "Recycle", ipa: "/ˌriːˈsaɪkl/", pos: "v", vn: "tái chế" }] },
+  { stt: 16, words: [{ w: "Natural resources", ipa: "/ˈnætʃrəl rɪˈsɔːsɪz/", pos: "np", vn: "nguồn tài nguyên thiên nhiên" }] },
+  { stt: 17, words: [
+      { w: "Emission", ipa: "/ɪˈmɪʃn/", pos: "n", vn: "sự tỏa ra, sự thải ra" },
+      { w: "Emit", ipa: "/ɪˈmɪt/", pos: "v", vn: "tỏa ra, thải ra" }
+  ]},
+  { stt: 18, words: [{ w: "Calculate", ipa: "/ˈkælkjuleɪt/", pos: "v", vn: "tính toán" }] },
+  { stt: 19, words: [
+      { w: "Estimate", ipa: "/ˈestɪmeɪt/", pos: "v", vn: "ước tính, đánh giá" },
+      { w: "Estimation", ipa: "/ˌestɪˈmeɪʃn/", pos: "n", vn: "sự đánh giá, sự ước tính" }
+  ]},
+  { stt: 20, words: [
+      { w: "Electric", ipa: "/ɪˈlektrɪk/", pos: "adj", vn: "sử dụng điện để tạo ra năng lượng" },
+      { w: "Electrical", ipa: "/ɪˈlektrɪkl/", pos: "adj", vn: "có liên quan tới điện" },
+      { w: "Electronic", ipa: "/ɪˌlekˈtrɒnɪk/", pos: "adj", vn: "thuộc điện tử" },
+      { w: "Electricity", ipa: "/ɪˌlekˈtrɪsəti/", pos: "n", vn: "điện" }
+  ]},
+  { stt: 21, words: [{ w: "Average", ipa: "/ˈævərɪdʒ/", pos: "n", vn: "trung bình" }] },
+  { stt: 22, words: [{ w: "Professor", ipa: "/prəˈfesə(r)/", pos: "n", vn: "giáo sư" }] }
+];
+
+const STUDY_STRUCTURES = [
+  { stt: 1, en: "Set up", vn: "thành lập, thiết lập, tổ chức" },
+  { stt: 2, en: "Aim to do sth = aim at doing sth / Aim for sth", vn: "có mục tiêu làm được điều gì / đạt được điều gì" },
+  { stt: 3, en: "Encourage sb to do sth", vn: "khuyến khích ai làm gì" },
+  { stt: 4, en: "Clean up", vn: "dọn dẹp" },
+  { stt: 5, en: "Raise one’s awareness about/of sth", vn: "nâng cao ý thức, nhận thức của ai về cái gì" },
+  { stt: 6, en: "Be keen on sth/doing sth / Be keen to do sth", vn: "thích thú, hứng thú làm việc gì" },
+  { stt: 7, en: "Be able to do sth", vn: "có thể làm được việc gì" },
+  { stt: 8, en: "Be used to do sth = be used for doing sth / Be used to doing sth / Used to do sth", vn: "được dùng để làm gì / quen làm gì (hiện tại) / đã từng làm gì (quá khứ)" },
+  { stt: 9, en: "Attract one's attention", vn: "thu hút sự quan tâm của ai đó" },
+  { stt: 10, en: "Remember to do sth / Remember doing sth", vn: "nhớ phải làm gì / nhớ đã làm gì" },
+  { stt: 11, en: "Turn off / Turn on / Turn up / Turn down", vn: "tắt / bật / xuất hiện, vặn to / từ chối, vặn nhỏ" },
+  { stt: 12, en: "Pick up", vn: "đón ai đó; cầm/nhặt cái gì lên" },
+  { stt: 13, en: "Remind sb to do sth / Remind sb of sb/sth", vn: "nhắc nhở ai làm gì / gợi cho ai nhớ tới ai/cái gì" },
+  { stt: 14, en: "Make a choice to do sth", vn: "đưa ra lựa chọn làm gì" },
+  { stt: 15, en: "In use", vn: "đang được sử dụng, đang dùng" },
+  { stt: 16, en: "Cut down on", vn: "cắt giảm" },
+  { stt: 17, en: "Break down", vn: "phân hủy, phá vỡ, hỏng; ngất xỉu" },
+  { stt: 18, en: "Throw away", vn: "ném đi, vứt đi" },
+  { stt: 19, en: "Cause damage to sth", vn: "gây ra thiệt hại cho cái gì" },
+  { stt: 20, en: "Be compulsory for", vn: "bắt buộc đối với" },
+  { stt: 21, en: "In conclusion", vn: "kết luận lại, nói tóm lại" },
+  { stt: 22, en: "Make a difference", vn: "tạo nên sự khác biệt" },
+  { stt: 23, en: "Give a presentation on sth", vn: "thuyết trình về cái gì" },
+  { stt: 24, en: "Search for", vn: "tìm kiếm, tra cứu" },
+  { stt: 25, en: "Decide to do sth = make a decision to do sth", vn: "quyết định làm gì" },
+  { stt: 26, en: "Be based on sth", vn: "được dựa trên cái gì" }
+];
+
+const PASSIVE_TENSES = [
+  { stt: 1, tense: "Hiện tại đơn", active: "S + V(bare)/V(s/es)", passive: "S + am/is/are + Vp2" },
+  { stt: 2, tense: "Quá khứ đơn", active: "S + Ved/V(cột 2)", passive: "S + was/were + Vp2" },
+  { stt: 3, tense: "Tương lai đơn", active: "S + will + V(bare)", passive: "S + will + be + Vp2" },
+  { stt: 4, tense: "Hiện tại tiếp diễn", active: "S + am/is/are + Ving", passive: "S + am/is/are + being + Vp2" },
+  { stt: 5, tense: "Quá khứ tiếp diễn", active: "S + was/were + Ving", passive: "S + was/were + being + Vp2" },
+  { stt: 6, tense: "Hiện tại hoàn thành", active: "S + have/has + Vp2", passive: "S + have/has + been + Vp2" },
+  { stt: 7, tense: "Quá khứ hoàn thành", active: "S + had + Vp2", passive: "S + had + been + Vp2" },
+  { stt: 8, tense: "Tương lai hoàn thành", active: "S + will + have + Vp2", passive: "S + will + have + been + Vp2" },
+  { stt: 9, tense: "Tương lai gần", active: "S + am/is/are + going to + V(bare)", passive: "S + am/is/are + going to + be + Vp2" },
+  { stt: 10, tense: "Động từ khuyết thiếu", active: "S + modal verbs + V(bare)", passive: "S + modal verbs + be + Vp2" }
+];
+
+/* ALL PRACTICE SECTIONS & TESTS */
+const SECTIONS = [
+  {
+    id: "study",
+    group: "Reference Hub",
+    title: "I–III. Vocab, Structures & Grammar",
+    shortTitle: "Study Hub",
+    icon: "📚",
+    desc: "Click any word or phrase to hear pronunciation, see IPA & Vietnamese meaning before practicing.",
+    isStudy: true
+  },
+  {
+    id: "phonetics",
+    group: "IV. Practice Exercises",
+    title: "A. Phonetics (Pronunciation & Stress)",
+    shortTitle: "A. Phonetics",
+    icon: "🗣️",
+    desc: "10 questions testing vowel/consonant pronunciation and primary word stress.",
+    subsections: [
+      {
+        title: "1. Mark the letter A, B, C, or D to indicate the word whose underlined part differs from the other three in pronunciation.",
+        questions: [
+          { id: "u2_ph_p1", num: 1, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["pl<u>ea</u>se", "t<u>ea</u>m", "cl<u>ea</u>n", "r<u>ea</u>dy"], answer: 3, exp: "D. ready /ˈredi/ phát âm là /e/, còn A. please /pliːz/, B. team /tiːm/, C. clean /kliːn/ phát âm là /iː/." },
+          { id: "u2_ph_p2", num: 2, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["ad<u>o</u>pt", "p<u>o</u>llute", "b<u>o</u>ttle", "t<u>o</u>pic"], answer: 1, exp: "B. pollute /pəˈluːt/ phát âm là /ə/, còn A. adopt /əˈdɒpt/, C. bottle /ˈbɒtl/, D. topic /ˈtɒpɪk/ phát âm là /ɒ/." },
+          { id: "u2_ph_p3", num: 3, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["cl<u>i</u>mate", "<u>i</u>nclude", "d<u>i</u>fferent", "<u>I</u>nternet"], answer: 0, exp: "A. climate /ˈklaɪmət/ phát âm là /aɪ/, còn B. include /ɪnˈkluːd/, C. different /ˈdɪfrənt/, D. Internet /ˈɪntənet/ phát âm là /ɪ/." },
+          { id: "u2_ph_p4", num: 4, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["sour<u>c</u>e", "de<u>c</u>ide", "<u>c</u>arbon", "<u>c</u>ycle"], answer: 2, exp: "C. carbon /ˈkɑːbən/ phát âm là /k/, còn A. source /sɔːs/, B. decide /dɪˈsaɪd/, D. cycle /ˈsaɪkl/ phát âm là /s/." },
+          { id: "u2_ph_p5", num: 5, type: "mcq", prompt: "Choose the word with a different underlined sound:", options: ["o<u>th</u>er", "al<u>th</u>ough", "<u>th</u>ose", "<u>th</u>under"], answer: 3, exp: "D. thunder /ˈθʌndə/ phát âm là /θ/ (vô thanh), còn A. other /ˈʌðə/, B. although /ɔːlˈðəʊ/, C. those /ðəʊz/ phát âm là /ð/ (hữu thanh)." }
+        ]
+      },
+      {
+        title: "2. Mark the letter A, B, C, or D to indicate the word that differs from the other three in the position of primary stress.",
+        questions: [
+          { id: "u2_ph_s1", num: 1, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["improve", "weekend", "attend", "reduce"], answer: 1, exp: "B. weekend /ˌwiːkˈend/ hoặc /ˈwiːkend/ (nhấn âm 1), còn A. improve /ɪmˈpruːv/, C. attend /əˈtend/, D. reduce /rɪˈdjuːs/ nhấn âm 2." },
+          { id: "u2_ph_s2", num: 2, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["local", "welcome", "issue", "protect"], answer: 3, exp: "D. protect /prəˈtekt/ nhấn âm 2, còn A. local /ˈləʊkl/, B. welcome /ˈwelkəm/, C. issue /ˈɪʃuː/ nhấn âm 1." },
+          { id: "u2_ph_s3", num: 3, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["interesting", "awareness", "encourage", "protection"], answer: 0, exp: "A. interesting /ˈɪntrəstɪŋ/ nhấn âm 1, còn B. awareness /əˈweənəs/, C. encourage /ɪnˈkʌrɪdʒ/, D. protection /prəˈtekʃn/ nhấn âm 2." },
+          { id: "u2_ph_s4", num: 4, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["exhibition", "environment", "electronic", "estimation"], answer: 1, exp: "B. environment /ɪnˈvaɪrənmənt/ nhấn âm 2, còn A. exhibition /ˌeksɪˈbɪʃn/, C. electronic /ɪˌlekˈtrɒnɪk/, D. estimation /ˌestɪˈmeɪʃn/ nhấn âm 3." },
+          { id: "u2_ph_s5", num: 5, type: "mcq", prompt: "Choose the word with a different primary stress position:", options: ["lifestyle", "footprint", "member", "remind"], answer: 3, exp: "D. remind /rɪˈmaɪnd/ nhấn âm 2, còn A. lifestyle /ˈlaɪfstaɪl/, B. footprint /ˈfʊtprɪnt/, C. member /ˈmembə/ nhấn âm 1." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "vocabulary",
+    group: "IV. Practice Exercises",
+    title: "B. Vocabulary & Structures (40 Questions)",
+    shortTitle: "B. Vocabulary",
+    icon: "🌿",
+    desc: "Closest/Opposite in meaning, Word forms, Multiple Choice, Prepositions, and Error Correction.",
+    subsections: [
+      {
+        title: "1. Mark the word(s) CLOSEST in meaning to the underlined word(s).",
+        questions: [
+          { id: "u2_v_c1", num: 1, type: "mcq", prompt: "Too much CO2 in the atmosphere can <u>lead to</u> increasing global temperatures and air pollution, and destroy the natural world.", options: ["result in", "involve in", "result from", "turn up"], answer: 0, exp: "'lead to' = dẫn đến, gây ra = 'result in' (khác với 'result from' = bắt nguồn từ)." },
+          { id: "u2_v_c2", num: 2, type: "mcq", prompt: "It's not difficult to reduce your carbon footprint. You can do it by making your daily activities <u>eco-friendly</u>.", options: ["climate-friendly", "unfriendly", "kindly", "environmentally-friendly"], answer: 3, exp: "'eco-friendly' = thân thiện với môi trường = 'environmentally-friendly'." },
+          { id: "u2_v_c3", num: 3, type: "mcq", prompt: "Walking or cycling are activities that can help reduce your carbon footprint and your <u>impact</u> on the environment.", options: ["influence", "consequence", "effect", "circumstance"], answer: 2, exp: "'impact on sth' = tác động, ảnh hưởng lên cái gì = 'effect' (hoặc influence; 'effect on' đồng nghĩa sát nhất)." },
+          { id: "u2_v_c4", num: 4, type: "mcq", prompt: "A carbon footprint is the total amount of CO2 produced by human activities and includes the <u>emissions</u> of other greenhouse gases.", options: ["discharges", "controls", "reductions", "expansion"], answer: 0, exp: "'emissions' = lượng khí thải, sự xả thải = 'discharges'." },
+          { id: "u2_v_c5", num: 5, type: "mcq", prompt: "<u>Modern</u> household appliances make housework much easier.", options: ["Current", "Contemporary", "Recent", "Up-to-date"], answer: 3, exp: "'Modern' = hiện đại, tân tiến = 'Up-to-date'." }
+        ]
+      },
+      {
+        title: "2. Mark the word(s) OPPOSITE in meaning to the underlined word(s).",
+        questions: [
+          { id: "u2_v_o1", num: 1, type: "mcq", prompt: "Large carbon footprint is a reason for destroying the <u>natural</u> world.", options: ["gentle", "artificial", "pure", "uncommon"], answer: 1, exp: "'natural' (tự nhiên) >< 'artificial' (nhân tạo)." },
+          { id: "u2_v_o2", num: 2, type: "mcq", prompt: "Small changes in your daily habits can help <u>reduce</u> the carbon footprint you produce.", options: ["lower", "increase", "rise", "improve"], answer: 1, exp: "'reduce' (cắt giảm, ngoại động từ có tân ngữ phía sau) >< 'increase' (làm tăng lên)." },
+          { id: "u2_v_o3", num: 3, type: "mcq", prompt: "More people adopt a green lifestyle. It is a choice we make to change to a greener and more <u>sustainable</u> lifestyle.", options: ["continual", "viable", "untenable", "wasteful"], answer: 2, exp: "'sustainable' (bền vững, duy trì được lâu dài) >< 'untenable' (không thể duy trì được)." },
+          { id: "u2_v_o4", num: 4, type: "mcq", prompt: "Recycling as much as possible reduces the need to collect new <u>raw</u> materials and protects natural resources.", options: ["unprocessed", "well-done", "cooked", "prepared"], answer: 3, exp: "'raw' (thô, chưa chế biến) >< 'prepared' (đã được chế biến/chuẩn bị)." },
+          { id: "u2_v_o5", num: 5, type: "mcq", prompt: "Organic methods help reduce the use of <u>harmful</u> chemicals in food, which is better for our health.", options: ["fortunate", "profitable", "favorable", "helpful"], answer: 3, exp: "'harmful' (có hại) >< 'helpful' (có ích, có lợi)." }
+        ]
+      },
+      {
+        title: "3. Give the correct forms of words in brackets.",
+        questions: [
+          { id: "u2_v_wf1", num: 1, type: "input", prompt: "We should bring a (USE) ______ bag when we go shopping to reduce plastic waste which needs many years to break down into small pieces.", acceptable: ["reusable"], hint: "Tính từ mang nghĩa 'có thể tái sử dụng' bổ nghĩa cho danh từ 'bag'.", exp: "Đáp án: reusable (a reusable bag = túi có thể tái sử dụng nhiều lần)." },
+          { id: "u2_v_wf2", num: 2, type: "input", prompt: "One of the required things in the race is that candidates use their own (REFILL) ______ bottle instead of buying bottled water.", acceptable: ["refillable"], hint: "Tính từ mang nghĩa 'có thể đổ đầy/nạp lại được'.", exp: "Đáp án: refillable (refillable bottle = chai nước có thể nạp lại)." },
+          { id: "u2_v_wf3", num: 3, type: "input", prompt: "Turning off (ELECTRIC) ______ appliances is an easy way to save energy.", acceptable: ["electrical"], hint: "Cụm từ cố định: '______ appliances' (thiết bị điện).", exp: "Đáp án: electrical (electrical appliances = các thiết bị điện)." },
+          { id: "u2_v_wf4", num: 4, type: "input", prompt: "You can take shorter showers because the less hot water you use, the less energy is needed to (HOT) ______ the water.", acceptable: ["heat"], hint: "Sau 'to' cần động từ nguyên mẫu của 'hot' (đun nóng, làm nóng).", exp: "Đáp án: heat (động từ của 'hot' là 'heat' = làm nóng nước)." },
+          { id: "u2_v_wf5", num: 5, type: "input", prompt: "Although calculating your carbon footprint can be difficult, it can be still (ESTIMATION) ______ based on how big your family is.", acceptable: ["estimated"], hint: "Câu bị động: 'can be still + Vp2' (có thể được ước tính).", exp: "Đáp án: estimated (dạng bị động 'can be estimated' = có thể được ước tính)." }
+        ]
+      },
+      {
+        title: "4. Mark the letter A, B, C, or D to indicate the correct answer.",
+        questions: [
+          { id: "u2_v_mc1", num: 1, type: "mcq", prompt: "I'm ______ reduce my carbon footprint but I don’t know what to do, so I join the club.", options: ["keen on", "keen to", "used to", "used for"], answer: 1, exp: "be keen to do sth = hào hứng, mong muốn làm gì (sau chỗ trống là động từ nguyên mẫu 'reduce')." },
+          { id: "u2_v_mc2", num: 2, type: "mcq", prompt: "The club’s ______ is to improve our environment and encourage people to adopt a greener lifestyle.", options: ["wish", "desire", "purpose", "aim"], answer: 3, exp: "The club's aim is to do sth = Mục tiêu của câu lạc bộ là..." },
+          { id: "u2_v_mc3", num: 3, type: "mcq", prompt: "We’ll organise more activities to raise local people’s ______ of environmental issues.", options: ["awareness", "aware", "unaware", "unawareness"], answer: 0, exp: "raise one's awareness of sth = nâng cao nhận thức của ai về vấn đề gì." },
+          { id: "u2_v_mc4", num: 4, type: "mcq", prompt: "Don’t throw away your used household items, but ______ and recycle them.", options: ["reduce", "produce", "sort", "break"], answer: 2, exp: "sort and recycle = phân loại và tái chế." },
+          { id: "u2_v_mc5", num: 5, type: "mcq", prompt: "Globally, the ______ carbon footprint per person is more than 4 tons per year.", options: ["medium", "average", "personal", "estimated"], answer: 1, exp: "average carbon footprint = dấu chân các-bon trung bình." },
+          { id: "u2_v_mc6", num: 6, type: "mcq", prompt: "Instead of using your ______ car or motorbike, you should use public transport, walk or cycle as much as possible.", options: ["particular", "public", "common", "personal"], answer: 3, exp: "personal car = xe ô tô cá nhân (trái với 'public transport')." },
+          { id: "u2_v_mc7", num: 7, type: "mcq", prompt: "Everyone should ______ all electrical appliances before going out of the room to save energy.", options: ["turn off", "turn on", "turn up", "turn down"], answer: 0, exp: "turn off = tắt thiết bị điện." },
+          { id: "u2_v_mc8", num: 8, type: "mcq", prompt: "She’s interested in listening to music loudly, so she ______ the radio.", options: ["turned off", "turned on", "turned up", "turned down"], answer: 2, exp: "turn up = vặn to âm lượng lên (phù hợp với 'loudly')." },
+          { id: "u2_v_mc9", num: 9, type: "mcq", prompt: "The park is dirty because many people ______ litter on the paths.", options: ["make", "drop", "keep", "hold"], answer: 1, exp: "drop litter = vứt rác bừa bãi." },
+          { id: "u2_v_mc10", num: 10, type: "mcq", prompt: "The club is ______ by the Youth Union in my school.", options: ["cleaned up", "picked up", "based on", "set up"], answer: 3, exp: "set up = thành lập, tổ chức." },
+          { id: "u2_v_mc11", num: 11, type: "mcq", prompt: "I think we are all able ______ a lot of things to protect our environment.", options: ["to do", "do", "doing", "to doing"], answer: 0, exp: "be able to do sth = có thể làm được gì." },
+          { id: "u2_v_mc12", num: 12, type: "mcq", prompt: "Students are ______ to pick up litter that they see on the ground.", options: ["raised", "attracted", "reminded", "decided"], answer: 2, exp: "be reminded to do sth = được nhắc nhở làm gì." },
+          { id: "u2_v_mc13", num: 13, type: "mcq", prompt: "Eco-friendly car models always attract great ______ at exhibitions.", options: ["attend", "attention", "attentive", "attentively"], answer: 1, exp: "attract attention = thu hút sự chú ý." },
+          { id: "u2_v_mc14", num: 14, type: "mcq", prompt: "One of the most important ______ of energy is the Sun.", options: ["resources", "bases", "roots", "sources"], answer: 3, exp: "sources of energy = các nguồn năng lượng." },
+          { id: "u2_v_mc15", num: 15, type: "mcq", prompt: "They have already ______ a decision that they are going to buy a new house next month.", options: ["had", "made", "taken", "got"], answer: 1, exp: "make a decision = đưa ra quyết định." }
+        ]
+      },
+      {
+        title: "5. Fill in the blanks with suitable prepositions.",
+        questions: [
+          { id: "u2_v_pr1", num: 1, type: "input", prompt: "It takes many years to break ______ plastic bags so we should use other materials instead.", acceptable: ["down"], hint: "break ____ = phân hủy (chất thải, túi nhựa)", exp: "Đáp án: down (break down = phân hủy)." },
+          { id: "u2_v_pr2", num: 2, type: "input", prompt: "\"Cutting down ______ private cars!\" is the slogan for our campaign this month.", acceptable: ["on"], hint: "cut down ____ sth = cắt giảm cái gì", exp: "Đáp án: on (cut down on = cắt giảm)." },
+          { id: "u2_v_pr3", num: 3, type: "input", prompt: "______ conclusion, each of us should be responsible for what we are doing with the environment.", acceptable: ["in"], hint: "____ conclusion = Tóm lại, kết luận lại", exp: "Đáp án: In (In conclusion = Kết luận lại)." },
+          { id: "u2_v_pr4", num: 4, type: "input", prompt: "Many people think living green is compulsory ______ them and they try to follow it.", acceptable: ["for"], hint: "be compulsory ____ sb = bắt buộc đối với ai", exp: "Đáp án: for (be compulsory for sb = bắt buộc đối với ai)." },
+          { id: "u2_v_pr5", num: 5, type: "input", prompt: "In the workshop some students gave presentations ______ how people are damaging the climate and environment.", acceptable: ["on"], hint: "give a presentation ____ sth = thuyết trình về chủ đề gì", exp: "Đáp án: on (give presentations on sth = thuyết trình về cái gì)." }
+        ]
+      },
+      {
+        title: "6. Error Correction: Mark the underlined part (A, B, C, or D) that needs correction.",
+        questions: [
+          { id: "u2_v_ec1", num: 1, type: "mcq", prompt: "Encouraging students <u>planting</u> (A) more trees or flowers <u>in</u> (B) schools helps reduce CO2 and <u>make</u> (C) the air <u>clean</u> (D).", options: ["A. planting", "B. in", "C. make", "D. clean"], answer: 0, exp: "Sửa A: planting → to plant (cấu trúc: encourage sb to do sth = khuyến khích ai làm gì)." },
+          { id: "u2_v_ec2", num: 2, type: "mcq", prompt: "We can <u>improve</u> (A) the environment in our school in <u>many</u> (B) ways and even small actions can <u>make</u> (C) a big <u>different</u> (D).", options: ["A. improve", "B. many", "C. make", "D. different"], answer: 3, exp: "Sửa D: different → difference (cụm từ: make a big difference = tạo nên sự khác biệt lớn)." },
+          { id: "u2_v_ec3", num: 3, type: "mcq", prompt: "You may search <u>on</u> (A) information <u>about</u> (B) climate change on the Internet <u>for</u> (C) your <u>presentation</u> (D).", options: ["A. on", "B. about", "C. for", "D. presentation"], answer: 0, exp: "Sửa A: on → for (search for information = tìm kiếm thông tin)." },
+          { id: "u2_v_ec4", num: 4, type: "mcq", prompt: "The <u>research</u> (A) on carbon footprint can be based <u>in</u> (B) how <u>much</u> (C) electricity household appliances <u>use</u> (D).", options: ["A. research", "B. in", "C. much", "D. use"], answer: 1, exp: "Sửa B: in → on (be based on sth = dựa trên cái gì)." },
+          { id: "u2_v_ec5", num: 5, type: "mcq", prompt: "My father <u>has been</u> (A) working <u>for</u> (B) an <u>electric</u> (C) company for more <u>than</u> (D) 20 years.", options: ["A. has been", "B. for", "C. electric", "D. than"], answer: 2, exp: "Sửa C: electric → electrical / electricity (công ty điện lực: electricity company / electrical company)." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "grammar",
+    group: "IV. Practice Exercises",
+    title: "C. Grammar (Future & Passive Voice — 25 Questions)",
+    shortTitle: "C. Grammar",
+    icon: "⚙️",
+    desc: "Will vs. Be going to (1–10), Passive Voice Multiple Choice (11–20), and Passive Rewriting (21–25).",
+    subsections: [
+      {
+        title: "1. Give the correct forms of the verbs in brackets (Will vs. Be going to).",
+        questions: [
+          { id: "u2_gr1", num: 1, type: "input", prompt: "Tommy (be) ______ fifteen years old next month.", acceptable: ["will be"], hint: "Sự thật hiển nhiên trong tương lai (tuổi tác) -> dùng 'will + V(bare)'.", exp: "Đáp án: will be (Diễn tả sự việc chắc chắn xảy ra trong tương lai theo tự nhiên/tuổi tác)." },
+          { id: "u2_gr2", num: 2, type: "input", prompt: "Look at the Sun. It (be) ______ a beautiful day.", acceptable: ["is going to be"], hint: "Dự đoán có căn cứ nhìn thấy rõ ràng ('Look at the Sun') -> dùng 'be going to'.", exp: "Đáp án: is going to be (Dự đoán dựa vào bằng chứng hiện tại nhìn thấy được)." },
+          { id: "u2_gr3", num: 3, type: "input", prompt: "David (buy) ______ a new car. He has already saved enough money.", acceptable: ["is going to buy"], hint: "Kế hoạch đã có dự định và chuẩn bị từ trước ('has already saved enough money') -> 'be going to'.", exp: "Đáp án: is going to buy (Dự định từ trước và đã chuẩn bị tiền)." },
+          { id: "u2_gr4", num: 4, type: "input", prompt: "I think that Thompson (lose) ______ his job because of his rude behavior.", acceptable: ["will lose"], hint: "Dự đoán dựa trên suy nghĩ chủ quan ('I think') -> dùng 'will'.", exp: "Đáp án: will lose (Dự đoán theo quan điểm cá nhân sau 'I think')." },
+          { id: "u2_gr5", num: 5, type: "input", prompt: "You (cook) ______ for the party? I see a lot of ingredients in the kitchen.", acceptable: ["are you going to cook"], hint: "Hỏi về dự định có dấu hiệu rõ ràng ('a lot of ingredients in the kitchen') -> 'Are you going to...'", exp: "Đáp án: Are you going to cook (Hỏi kế hoạch/dự định dựa trên dấu hiệu thấy nguyên liệu trong bếp)." },
+          { id: "u2_gr6", num: 6, type: "input", prompt: "I promise I (call) ______ as soon as I arrive at the airport.", acceptable: ["will call"], hint: "Lời hứa ('I promise') -> dùng 'will + V(bare)'.", exp: "Đáp án: will call (Dùng 'will' cho lời hứa)." },
+          { id: "u2_gr7", num: 7, type: "input", prompt: "We (hold) ______ an international conference about environmental issues next week as planned.", acceptable: ["are going to hold"], hint: "Có cụm 'as planned' (như đã lên kế hoạch) -> dùng 'be going to'.", exp: "Đáp án: are going to hold (Kế hoạch đã được sắp xếp từ trước 'as planned')." },
+          { id: "u2_gr8", num: 8, type: "input", prompt: "I forgot to phone Dad. I (do) ______ it right after lunch.", acceptable: ["will do"], hint: "Quyết định tức thời ngay tại thời điểm nói khi vừa chợt nhớ ra -> dùng 'will'.", exp: "Đáp án: will do (Quyết định được đưa ra ngay tại lúc nói)." },
+          { id: "u2_gr9", num: 9, type: "input", prompt: "People (not go) ______ to Mars before the 22nd century.", acceptable: ["will not go", "won't go"], hint: "Dự đoán về tương lai xa không có căn cứ chắc chắn -> dùng 'will not / won't'.", exp: "Đáp án: will not go / won't go (Dự đoán tương lai)." },
+          { id: "u2_gr10", num: 10, type: "input", prompt: "Linda and her best friends (take) ______ a trip to Phu Quoc. They have already prepared well for this trip for more than one month.", acceptable: ["are going to take"], hint: "Kế hoạch đã chuẩn bị kỹ từ hơn 1 tháng trước -> dùng 'be going to'.", exp: "Đáp án: are going to take (Kế hoạch đã có sự chuẩn bị từ trước)." }
+        ]
+      },
+      {
+        title: "2. Passive Voice: Mark the letter A, B, C, or D to indicate the correct answer.",
+        questions: [
+          { id: "u2_gr11", num: 11, type: "mcq", prompt: "This beautiful dress ______ for me by my mother last week.", options: ["is made", "was made", "will be made", "has been made"], answer: 1, exp: "Có 'last week' và 'by my mother' -> Bị động quá khứ đơn: 'was made'." },
+          { id: "u2_gr12", num: 12, type: "mcq", prompt: "Those flowers and plants ______ every day.", options: ["will be watered", "are watered", "were watered", "are being watered"], answer: 1, exp: "Có 'every day' -> Bị động hiện tại đơn số nhiều: 'are watered'." },
+          { id: "u2_gr13", num: 13, type: "mcq", prompt: "Hundreds of films ______ by CGV Cinemas since January.", options: ["have showed", "have been showed", "were showed", "showed"], answer: 1, exp: "Có 'since January' -> Bị động hiện tại hoàn thành: 'have been showed' (hoặc shown)." },
+          { id: "u2_gr14", num: 14, type: "mcq", prompt: "\"When ______?” - \"In 1876.\"", options: ["the telephone was invented", "was the telephone invented", "did the telephone invented", "did the telephone invent"], answer: 1, exp: "Câu hỏi bị động thì quá khứ đơn phải đảo trợ động từ 'was' lên trước chủ ngữ: 'was the telephone invented'." },
+          { id: "u2_gr15", num: 15, type: "mcq", prompt: "The preparation for the graduation ceremony ______ by the time the students ______.", options: ["had been finished - came", "have been finished - came", "had finished - came", "will have finished - come"], answer: 0, exp: "Hành động hoàn tất trước một hành động khác trong quá khứ ('by the time... came') -> Bị động quá khứ hoàn thành: 'had been finished - came'." },
+          { id: "u2_gr16", num: 16, type: "mcq", prompt: "Do you hear the footsteps behind us? I think we ______.", options: ["were being followed", "are being followed", "are followed", "were followed"], answer: 1, exp: "Ngữ cảnh hiện tại ('Do you hear...') -> Bị động hiện tại tiếp diễn: 'are being followed'." },
+          { id: "u2_gr17", num: 17, type: "mcq", prompt: "My computer ______ by my brother at this time last night.", options: ["was being repaired", "was repairing", "is repairing", "was repaired"], answer: 0, exp: "Có 'at this time last night' -> Bị động quá khứ tiếp diễn: 'was being repaired'." },
+          { id: "u2_gr18", num: 18, type: "mcq", prompt: "This work ______ by the marketing team next Monday.", options: ["will be done", "will have been done", "will do", "is done"], answer: 0, exp: "Có 'next Monday' -> Bị động tương lai đơn: 'will be done'." },
+          { id: "u2_gr19", num: 19, type: "mcq", prompt: "A lot of clean-up activities ______ by our club this weekend.", options: ["will have organized", "is being organized", "are going to be organized", "will be organizing"], answer: 2, exp: "Chủ ngữ số nhiều 'activities' + kế hoạch cuối tuần này -> Bị động tương lai gần: 'are going to be organized'." },
+          { id: "u2_gr20", num: 20, type: "mcq", prompt: "These reports must ______ by the manager.", options: ["have checked", "be checking", "be checked", "check"], answer: 2, exp: "Bị động với động từ khuyết thiếu 'must': must + be + Vp2 -> 'be checked'." }
+        ]
+      },
+      {
+        title: "3. Rewrite the following sentences using the passive voice. Complete each sentence from the given beginning.",
+        questions: [
+          { id: "u2_gr21", num: 21, type: "input", prefix: "All the classrooms", prompt: "The club members will clean up all the classrooms.<br>=> All the classrooms _________________________________.", acceptable: ["will be cleaned up by the club members", "will be cleaned up by the club members."], hint: "Bị động tương lai đơn: will + be + cleaned up + by the club members.", exp: "Đáp án: All the classrooms will be cleaned up by the club members." },
+          { id: "u2_gr22", num: 22, type: "input", prefix: "Their presentation", prompt: "The students are practicing their presentation on environmental protection.<br>=> Their presentation _________________________________.", acceptable: ["on environmental protection is being practiced by the students", "on environmental protection is being practiced by the students.", "is being practiced on environmental protection by the students", "is being practiced on environmental protection by the students."], hint: "Bị động hiện tại tiếp diễn: is + being + practiced + by the students.", exp: "Đáp án: Their presentation on environmental protection is being practiced by the students." },
+          { id: "u2_gr23", num: 23, type: "input", prefix: "A green", prompt: "More and more people adopt a green lifestyle.<br>=> A green _________________________________.", acceptable: ["lifestyle is adopted by more and more people", "lifestyle is adopted by more and more people."], hint: "Bị động hiện tại đơn: A green lifestyle + is + adopted + by more and more people.", exp: "Đáp án: A green lifestyle is adopted by more and more people." },
+          { id: "u2_gr24", num: 24, type: "input", prefix: "A", prompt: "We should bring a reusable bag when going shopping.<br>=> A _________________________________.", acceptable: ["reusable bag should be brought when going shopping", "reusable bag should be brought when going shopping."], hint: "Bị động với 'should': A reusable bag + should be brought + when going shopping (bỏ 'by us').", exp: "Đáp án: A reusable bag should be brought when going shopping." },
+          { id: "u2_gr25", num: 25, type: "input", prefix: "Has", prompt: "Have you discussed the problem with anyone?<br>=> Has _________________________________?", acceptable: ["the problem been discussed with anyone", "the problem been discussed with anyone?"], hint: "Câu hỏi bị động hiện tại hoàn thành: Has + the problem + been discussed + with anyone?", exp: "Đáp án: Has the problem been discussed with anyone?" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "speaking",
+    group: "IV. Practice Exercises",
+    title: "D. Speaking (Environmental Club Dialogues)",
+    shortTitle: "D. Speaking",
+    icon: "💬",
+    desc: "5 conversational exchanges between John and Mike about weekend plans and the Green Club.",
+    subsections: [
+      {
+        title: "Mark the letter A, B, C or D to indicate the sentence that best completes each of the following exchanges.",
+        questions: [
+          { id: "u2_sp1", num: 1, type: "mcq", prompt: "John is talking to Mike about his weekend plan.<br><b>Mike:</b> What are you going to do this weekend, John?<br><b>John:</b> ______", options: ["I'll go home now.", "Nothing special. I have a meeting.", "I don't know about that.", "Yes. I have something to eat."], answer: 1, exp: "Hỏi dự định cuối tuần ('What are you going to do this weekend?') -> B. 'Nothing special. I have a meeting.' trả lời tự nhiên và đúng trọng tâm." },
+          { id: "u2_sp2", num: 2, type: "mcq", prompt: "John is talking to Mike about the club he’s joining.<br><b>Mike:</b> What club do you join?<br><b>John:</b> ______", options: ["A club run by the Youth Union.", "The club is over there.", "I often go there in the evening.", "It’s really big."], answer: 0, exp: "Hỏi tham gia câu lạc bộ nào ('What club do you join?') -> A. 'A club run by the Youth Union.'" },
+          { id: "u2_sp3", num: 3, type: "mcq", prompt: "John is talking to Mike about the club he’s joining.<br><b>Mike:</b> Does your club have some social activities?<br><b>John:</b> ______", options: ["People help me with my homework.", "Well, we always wait for others.", "No. I don’t agree.", "Sure. Its aim is to protect the environment."], answer: 3, exp: "Hỏi CLB có hoạt động xã hội không -> D. 'Sure. Its aim is to protect the environment.'" },
+          { id: "u2_sp4", num: 4, type: "mcq", prompt: "John is talking to Mike about the club he's joining.<br><b>Mike:</b> Are you going to clean up the school with your club this weekend?<br><b>John:</b> ______", options: ["How do you know about it?", "Yes, that’s it.", "I’m excited about it.", "They don’t have any plans."], answer: 2, exp: "C. 'I’m excited about it.' (Mình rất hào hứng về hoạt động đó) là phản hồi tự nhiên nhất." },
+          { id: "u2_sp5", num: 5, type: "mcq", prompt: "John is talking to Mike about the club he’s joining.<br><b>Mike:</b> Can I join the club?<br><b>John:</b> ______", options: ["No. I'm not.", "Yes, you’ll be fine.", "Yes, of course.", "No, you shouldn’t."], answer: 2, exp: "Hỏi xin tham gia CLB ('Can I join the club?') -> C. 'Yes, of course.' (Có chứ, tất nhiên rồi)." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "reading",
+    group: "IV. Practice Exercises",
+    title: "E. Reading Comprehension (10 Questions)",
+    shortTitle: "E. Reading",
+    icon: "📰",
+    desc: "Passage 1: Congestion Charge in Cities (1–5) & Passage 2: Ocean Plastic Waste & Water Pollution in Vietnam (6–10).",
+    subsections: [
+      {
+        title: "Passage 1: Read the following passage and mark the letter A, B, C, or D to indicate the correct word or phrase (1–5).",
+        passageTitle: "Congestion Charge in Large Cities",
+        passageHtml: `Many large cities around the world have struggled to keep up with the increase in traffic in recent times. Densely populated areas, growing car ownership, as well as narrow roads brought for much lower volumes of traffic all <b>(1) ______</b> to this. In 1975, Singapore decided to introduce a congestion charge a <b>(2) ______</b> paid by drivers entering the most traffic-heavy zones of the city. London introduced a congestion charge in 2003. Public opinion was initially opposed to the idea, <b>(3) ______</b> people soon became more supportive of the scheme. Despite this, its first decade brought mixed success, and the <b>(4) ______</b> of cars in the city fell by only 10%. However, the scheme proved massively profitable, <b>(5) ______</b> allowed the city council to invest in other measures aimed at improving traffic conditions in London. These included cycle lanes, pedestrianized areas and better road surfaces.`,
+        questions: [
+          { id: "u2_rd1", num: 1, type: "mcq", prompt: "Blank (1): ...all (1) ______ to this.", options: ["cause", "contribute", "induce", "result"], answer: 1, exp: "Cụm động từ: 'contribute to sth' = góp phần dẫn đến điều gì." },
+          { id: "u2_rd2", num: 2, type: "mcq", prompt: "Blank (2): ...introduce a congestion charge a (2) ______ paid by drivers...", options: ["pension", "fine", "stipend", "fee"], answer: 3, exp: "'fee' = lệ phí, khoản phí phải trả khi đi vào khu vực quy định." },
+          { id: "u2_rd3", num: 3, type: "mcq", prompt: "Blank (3): Public opinion was initially opposed to the idea, (3) ______ people soon became more supportive...", options: ["otherwise", "because", "so", "but"], answer: 3, exp: "Hai vế tương phản (ban đầu phản đối — nhưng sau đó sớm ủng hộ) -> dùng liên từ 'but'." },
+          { id: "u2_rd4", num: 4, type: "mcq", prompt: "Blank (4): ...and the (4) ______ of cars in the city fell by only 10%.", options: ["other", "little", "number", "many"], answer: 2, exp: "Cấu trúc: 'the number of + N(số nhiều)' = số lượng xe ô tô." },
+          { id: "u2_rd5", num: 5, type: "mcq", prompt: "Blank (5): However, the scheme proved massively profitable, (5) ______ allowed the city council...", options: ["which", "where", "who", "that"], answer: 0, exp: "Đại từ quan hệ 'which' đứng sau dấu phẩy để thay thế cho cả mệnh đề phía trước." }
+        ]
+      },
+      {
+        title: "Passage 2: Read the following passage and mark the letter A, B, C, or D to indicate the correct answer (6–10).",
+        passageTitle: "Plastic Waste & Water Pollution in Vietnam",
+        passageHtml: `A group of researchers and experts in America and Australia listed 12 countries affecting considerably to the ocean by the year 2018 and the Southeast Asia area has up to 5 representatives: Thailand, Vietnam, Malaysia, Indonesia, and the Philippines. China ranks first with nearly 8.8 million plastic waste, and Vietnam ranks fourth with 1.8 million. It is really alarming that developing countries are the main causes of environmental pollution in 10 recent years. A terrible fact that probably occur by 2050 is that the ocean contains much more waste than sea creatures if the plastic waste situation is still continuing, according to the United Nations report. In addition, the unexpected fact is that it takes only 5 seconds to produce a plastic bag, 1 second to throw, but up to 500 or even 1000 years to decompose.<br><br>A reason for water pollution in Vietnam is that many companies and enterprises cannot manage rubbish and then pour waste into rivers and streams, which the government cannot control at all. Meanwhile, rivers and streams are two main sources of water for use.<br><br>As a result, in many places in Vietnam, especially remote areas, people get diseases like cholera, diarrhea or skin diseases by having to use water from rivers and streams. The basic reason is that many households are not supplied with piped water and hygienic latrines, so they do not have water to use or do not have a water filtration system. Also, many people take the water from hand-dug wells that are not surely clean. In another hand, many marine creatures died from water pollution due to its heavy chemicals.<br><br>It is constantly urgent for the government and businesses to take responsibility for water pollution. The government should have new strict laws to prevent companies from pouring wastes into the water and manage better-piped water systems in many areas.`,
+        questions: [
+          { id: "u2_rd6", num: 6, type: "mcq", prompt: "Which of the following best serves as the title of the passage?", options: ["Water Pollution in Vietnam", "Water Pollution in the World", "Water Pollution: The Statistics", "Water Pollution: What Are the Main Causes?"], answer: 0, exp: "Sau đoạn mở đầu nêu thực trạng rác thải nhựa đại dương, toàn bộ đoạn 2, 3, 4 tập trung phân tích nguyên nhân, hậu quả và giải pháp cho ô nhiễm nguồn nước ở Việt Nam ('Water Pollution in Vietnam')." },
+          { id: "u2_rd7", num: 7, type: "mcq", prompt: "According to paragraph 1, which of the following is NOT true?", options: ["Five out of twelve countries affecting significantly to the ocean by the year 2018 are in the Southeast Asia area.", "It takes much more time to decompose a plastic bag than to produce it.", "Vietnam ranks fourth in the list of countries in the Southeast Asia area affecting considerably the ocean.", "In the last decade, the main causes of environmental problems are developing countries."], answer: 2, exp: "C sai vì Việt Nam đứng thứ 4 trong danh sách 12 quốc gia trên thế giới ('listed 12 countries... Vietnam ranks fourth'), chứ không phải thứ 4 trong khu vực Đông Nam Á." },
+          { id: "u2_rd8", num: 8, type: "mcq", prompt: "The word “which” in paragraph 2 refers to ______.", options: ["many companies and enterprises", "wastes", "rivers and streams", "companies and enterprises not managing rubbish and pouring waste into rivers and streams"], answer: 3, exp: "'many companies and enterprises cannot manage rubbish and then pour waste into rivers and streams, which the government cannot control at all' -> 'which' thay thế cho toàn bộ tình trạng các công ty xả rác thải thẳng ra sông suối." },
+          { id: "u2_rd9", num: 9, type: "mcq", prompt: "The following are the reasons why the Vietnamese in remote areas get many kinds of diseases from water, EXCEPT ______.", options: ["many households are not supplied with piped water and hygienic latrines.", "the water from hand-dug wells is not clean enough.", "they do not have a water filtration system.", "many marine creatures died from water pollution due to its heavy chemicals."], answer: 3, exp: "D là hậu quả đối với sinh vật biển, không phải lý do người dân vùng sâu vùng xa mắc bệnh từ nguồn nước." },
+          { id: "u2_rd10", num: 10, type: "mcq", prompt: "What does the word “urgent” in the last paragraph most probably mean?", options: ["trivial", "pressing", "nervous", "dangerous"], answer: 1, exp: "'urgent' = cấp bách, khẩn thiết = 'pressing'." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "test15",
+    group: "Unit 2 Assessments",
+    title: "Unit 2 - 15-Minute Test (15 Questions)",
+    shortTitle: "15-Min Test",
+    icon: "⏱️",
+    desc: "15 multiple-choice questions on Will vs. Be going to and Unit 2 Environmental Vocabulary.",
+    subsections: [
+      {
+        title: "Mark the letter A, B, C, or D to indicate the correct answer to each of the following sentences.",
+        questions: [
+          { id: "u2_t15_1", num: 1, type: "mcq", prompt: "This shirt looks beautiful. I ______ it.", options: ["am buying", "buy", "will buy", "buys"], answer: 2, exp: "Quyết định tức thời ngay lúc nhìn thấy chiếc áo đẹp -> dùng 'will buy'." },
+          { id: "u2_t15_2", num: 2, type: "mcq", prompt: "I have made a reservation. We ______ dinner at the Hoa Sua restaurant nearby.", options: ["are going to have", "will have", "have", "is going to have"], answer: 0, exp: "Đã đặt bàn trước ('I have made a reservation') -> kế hoạch chắc chắn dùng 'are going to have'." },
+          { id: "u2_t15_3", num: 3, type: "mcq", prompt: "The Sun is shining. It ______ a lovely day.", options: ["are", "is", "is being", "is going to be"], answer: 3, exp: "Dự đoán có bằng chứng rõ ràng hiện tại ('The Sun is shining') -> 'is going to be'." },
+          { id: "u2_t15_4", num: 4, type: "mcq", prompt: "Stop making so much noise or the neighbour ______ angry.", options: ["get", "will get", "is going to get", "is getting"], answer: 1, exp: "Cảnh báo/dự đoán kết quả có thể xảy ra -> dùng 'will get'." },
+          { id: "u2_t15_5", num: 5, type: "mcq", prompt: "She doesn't like Kate, so she ______ her to her house.", options: ["is going to invite", "isn’t going to invite", "will invite", "won't invite"], answer: 1, exp: "Dự định có sẵn dựa trên việc không thích Kate -> 'isn't going to invite'." },
+          { id: "u2_t15_6", num: 6, type: "mcq", prompt: "I'm sure John ______ very happy to meet you.", options: ["is", "are", "is going to be", "will be"], answer: 3, exp: "Sau 'I'm sure' đưa ra niềm tin/suy đoán chủ quan -> dùng 'will be'." },
+          { id: "u2_t15_7", num: 7, type: "mcq", prompt: "She ______ the phone no matter who calls her.", options: ["will not answer", "isn't going to answer", "answers", "is answering"], answer: 0, exp: "Sự kiên quyết/ý chí tại thời điểm nói -> dùng 'will not answer'." },
+          { id: "u2_t15_8", num: 8, type: "mcq", prompt: "You ______ able to see much better with these new glasses.", options: ["are", "is", "will be", "are going to be"], answer: 2, exp: "Dự đoán về kết quả khi đeo kính mới -> dùng 'will be'." },
+          { id: "u2_t15_9", num: 9, type: "mcq", prompt: "I don't think he ______ that car because it's old and unreliable.", options: ["is getting", "will get", "is going to get", "gets"], answer: 1, exp: "Sau 'I don't think' -> dùng 'will get'." },
+          { id: "u2_t15_10", num: 10, type: "mcq", prompt: "Look at the child's face. He ______.", options: ["is going to cry", "cries", "will cry", "is crying"], answer: 0, exp: "Dự đoán dựa vào dấu hiệu nhìn thấy ngay trước mắt ('Look at the child's face') -> 'is going to cry'." },
+          { id: "u2_t15_11", num: 11, type: "mcq", prompt: "She aims at ______ the Environment Club to clean up our environment with other people.", options: ["join", "to join", "joined", "joining"], answer: 3, exp: "aim at doing sth = đặt mục tiêu làm gì -> 'joining'." },
+          { id: "u2_t15_12", num: 12, type: "mcq", prompt: "The best solution is to raise local people’s ______ of environmental issues and the effects of pollution.", options: ["aware", "awareness", "unaware", "unawareness"], answer: 1, exp: "raise local people's awareness of sth = nâng cao nhận thức của người dân địa phương." },
+          { id: "u2_t15_13", num: 13, type: "mcq", prompt: "______ your appliances when they are not in use is one of the easiest ways to save energy.", options: ["Turning off", "Turning on", "Turning up", "Turning down"], answer: 0, exp: "Turning off = Tắt các thiết bị điện khi không sử dụng." },
+          { id: "u2_t15_14", num: 14, type: "mcq", prompt: "We should encourage people to use ______ bottles to reduce plastic waste.", options: ["renewable", "remarkable", "refillable", "resolved"], answer: 2, exp: "refillable bottles = chai có thể nạp đầy lại." },
+          { id: "u2_t15_15", num: 15, type: "mcq", prompt: "Children should be taught how to sort and recycle household items instead of ______ them.", options: ["cutting down", "cleaning up", "breaking down", "throwing away"], answer: 3, exp: "throwing away = vứt bỏ đi." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "test45",
+    group: "Unit 2 Assessments",
+    title: "Unit 2 - 45-Minute Test (40 Questions)",
+    shortTitle: "45-Min Test",
+    icon: "🏆",
+    desc: "Full comprehensive Unit 2 exam: Phonetics, Synonyms/Antonyms, Vocab & Grammar, Error Correction, 2 Reading Passages, Speaking & Sentence Transformation.",
+    subsections: [
+      {
+        title: "Part 1: Phonetics & Stress (1–5)",
+        questions: [
+          { id: "u2_t45_1", num: 1, type: "mcq", prompt: "Pronunciation: Choose the word whose underlined part differs from the other three.", options: ["poll<u>u</u>te", "red<u>u</u>ce", "fort<u>u</u>ne", "r<u>u</u>bbish"], answer: 3, exp: "D. rubbish /ˈrʌbɪʃ/ phát âm là /ʌ/, còn A. pollute /pəˈluːt/, B. reduce /rɪˈdjuːs/, C. fortune /ˈfɔːtʃuːn/ phát âm là /uː/." },
+          { id: "u2_t45_2", num: 2, type: "mcq", prompt: "Pronunciation: Choose the word whose underlined part differs from the other three.", options: ["<u>i</u>mprove", "env<u>i</u>ronment", "organ<u>i</u>ze", "cr<u>i</u>teria"], answer: 0, exp: "A. improve /ɪmˈpruːv/ phát âm là /ɪ/, còn B. environment /ɪnˈvaɪrənmənt/, C. organize /ˈɔːɡənaɪz/, D. criteria /kraɪˈtɪəriə/ phát âm là /aɪ/." },
+          { id: "u2_t45_3", num: 3, type: "mcq", prompt: "Primary Stress: Choose the word that differs in primary stress position.", options: ["beautiful", "conclusion", "regular", "difference"], answer: 1, exp: "B. conclusion /kənˈkluːʒn/ nhấn âm 2, còn A. beautiful, C. regular, D. difference nhấn âm 1." },
+          { id: "u2_t45_4", num: 4, type: "mcq", prompt: "Primary Stress: Choose the word that differs in primary stress position.", options: ["lifestyle", "adopt", "event", "aware"], answer: 0, exp: "A. lifestyle /ˈlaɪfstaɪl/ nhấn âm 1, còn B. adopt, C. event, D. aware nhấn âm 2." },
+          { id: "u2_t45_5", num: 5, type: "mcq", prompt: "Primary Stress: Choose the word that differs in primary stress position.", options: ["protection", "activity", "achievement", "interesting"], answer: 3, exp: "D. interesting /ˈɪntrəstɪŋ/ nhấn âm 1, còn A. protection, B. activity, C. achievement nhấn âm 2." }
+        ]
+      },
+      {
+        title: "Part 2: Closest & Opposite in Meaning (6–9)",
+        questions: [
+          { id: "u2_t45_6", num: 6, type: "mcq", prompt: "CLOSEST in meaning: The government should organize more activities to raise local people's awareness of environmental <u>issues</u>.", options: ["concerns", "views", "matters", "editions"], answer: 2, exp: "'issues' = các vấn đề = 'matters'." },
+          { id: "u2_t45_7", num: 7, type: "mcq", prompt: "CLOSEST in meaning: Small changes in your daily <u>habits</u> can help reduce the footprint you produce.", options: ["routines", "rules", "addictions", "weakness"], answer: 0, exp: "'habits' = thói quen hàng ngày = 'routines'." },
+          { id: "u2_t45_8", num: 8, type: "mcq", prompt: "OPPOSITE in meaning: Using green products is also a way to <u>save</u> energy and reduce carbon footprint.", options: ["rescue", "recover", "gather", "waste"], answer: 3, exp: "'save' (tiết kiệm) >< 'waste' (lãng phí)." },
+          { id: "u2_t45_9", num: 9, type: "mcq", prompt: "OPPOSITE in meaning: Eating organic food helps to reduce taking in <u>harmful</u> chemicals in our bodies.", options: ["toxic", "healthy", "disadvantageous", "hazardous"], answer: 1, exp: "'harmful' (có hại) >< 'healthy' (lành mạnh, có lợi cho sức khỏe)." }
+        ]
+      },
+      {
+        title: "Part 3: Vocabulary & Grammar Multiple Choice (10–22)",
+        questions: [
+          { id: "u2_t45_10", num: 10, type: "mcq", prompt: "They recommend that we bring a ______ bag when we go shopping.", options: ["usable", "reuse", "reusable", "useful"], answer: 2, exp: "reusable bag = túi có thể tái sử dụng." },
+          { id: "u2_t45_11", num: 11, type: "mcq", prompt: "He started to cycle to work ______ driving his own car last week.", options: ["in spite of", "instead of", "due to", "because of"], answer: 1, exp: "instead of + V-ing = thay vì làm gì." },
+          { id: "u2_t45_12", num: 12, type: "mcq", prompt: "Scientists said that it took years for the material to ______ into small pieces.", options: ["break down", "break up", "turn down", "turn up"], answer: 0, exp: "break down = phân hủy thành các mảnh nhỏ." },
+          { id: "u2_t45_13", num: 13, type: "mcq", prompt: "Household appliances should be ______ to save energy and avoid dangerous situations.", options: ["turned off", "turned on", "turned up", "turned down"], answer: 0, exp: "be turned off = được tắt đi." },
+          { id: "u2_t45_14", num: 14, type: "mcq", prompt: "Each of our small habits, such as leaving the room with the lights on, wastes ______.", options: ["electric", "electrical", "electrically", "electricity"], answer: 3, exp: "wastes electricity = lãng phí điện năng (cần danh từ)." },
+          { id: "u2_t45_15", num: 15, type: "mcq", prompt: "We shouldn't drop litter in the street because this will make the street dirty and ______ the environment.", options: ["polluted", "pollution", "pollute", "polluting"], answer: 2, exp: "Song song với động từ nguyên mẫu 'make' sau 'will': make... and pollute..." },
+          { id: "u2_t45_16", num: 16, type: "mcq", prompt: "Rubbish will be ______ in the central market and in the streets around the schools.", options: ["pick up", "picked up", "to pick up", "picking up"], answer: 1, exp: "Bị động tương lai đơn: will be + Vp2 -> 'picked up'." },
+          { id: "u2_t45_17", num: 17, type: "mcq", prompt: "The students are keen on ______ the voluntary activities because they can make new friends.", options: ["join", "to join", "joining", "joined"], answer: 2, exp: "be keen on + V-ing = thích thú tham gia." },
+          { id: "u2_t45_18", num: 18, type: "mcq", prompt: "We can improve the environment in our school in many ways and even small actions can make a big ______.", options: ["improvement", "difference", "diversity", "contrast"], answer: 1, exp: "make a big difference = tạo nên sự khác biệt lớn." },
+          { id: "u2_t45_19", num: 19, type: "mcq", prompt: "The ______ of greenhouse gases can cause climate change.", options: ["estimation", "diffusion", "ejection", "emission"], answer: 3, exp: "emission of greenhouse gases = sự phát thải khí nhà kính." },
+          { id: "u2_t45_20", num: 20, type: "mcq", prompt: "Too much CO2 in the atmosphere can lead ______ increasing global temperatures and air pollution, and destroy the natural world.", options: ["for", "at", "to", "from"], answer: 2, exp: "lead to = dẫn đến." },
+          { id: "u2_t45_21", num: 21, type: "mcq", prompt: "Following the school's regulations is ______ for every teacher and student. They are not allowed to be late for school.", options: ["compulsory", "helpful", "good", "useful"], answer: 0, exp: "be compulsory for sb = bắt buộc đối với ai." },
+          { id: "u2_t45_22", num: 22, type: "mcq", prompt: "These simple activities can help reduce your carbon footprint and your impact ______ the environment.", options: ["with", "about", "from", "on"], answer: 3, exp: "impact on sth = tác động lên cái gì." }
+        ]
+      },
+      {
+        title: "Part 4: Error Correction (23–25)",
+        questions: [
+          { id: "u2_t45_23", num: 23, type: "mcq", prompt: "Eco-friendly car models <u>always</u> (A) attract great <u>attending</u> (B) <u>at</u> (C) <u>exhibitions</u> (D).", options: ["A. always", "B. attending", "C. at", "D. exhibitions"], answer: 1, exp: "Sửa B: attending → attention (attract attention = thu hút sự chú ý)." },
+          { id: "u2_t45_24", num: 24, type: "mcq", prompt: "Natural resources <u>are protecting</u> (A) <u>because</u> (B) new <u>materials</u> (C) are in <u>search</u> (D).", options: ["A. are protecting", "B. because", "C. materials", "D. search"], answer: 0, exp: "Sửa A: are protecting → are protected / are being protected (tài nguyên thiên nhiên được bảo vệ -> phải dùng thể bị động)." },
+          { id: "u2_t45_25", num: 25, type: "mcq", prompt: "The <u>use</u> (A) of <u>refillable</u> (B) water bottles is <u>encouragement</u> (C), so most students bring <u>one</u> (D) to school.", options: ["A. use", "B. refillable", "C. encouragement", "D. one"], answer: 2, exp: "Sửa C: encouragement → encouraged (câu bị động: is encouraged = được khuyến khích)." }
+        ]
+      },
+      {
+        title: "Part 5: Reading Cloze (26–30)",
+        passageTitle: "Importance of Recycling",
+        passageHtml: `Recycling is important in today’s world if we want to leave this planet for future generations. It is good for the environment since we are <b>(26) ______</b> new products from the old products which are of no use to us. Recycling begins at home. If you are not throwing away any of your old products and <b>(27) ______</b> utilizing them for something new, then you are actually recycling.<br><br>When you think of recycling, you should really think about the <b>(28) ______</b> idea: reduce, reuse and recycle. We’ve been careless up to this point with the way we've treated the Earth, and it’s time to change, not just the way we do things but the way we think. Recycling is good for the environment; in a sense, we are using old and waste products <b>(29) ______</b> are of no use and then converting them back to the same new products. Since we are saving resources and sending less trash to landfills, it helps in reducing air and water pollution.<br><br>With each passing day, the population is increasing. With that, the quantity of waste produced is also increasing manifolds. The more the waste production, the more is the amount of space required to <b>(30) ______</b> these wastes. Now, it must be remembered that the space available on earth is very limited, and it is obviously up to us to use it judiciously.`,
+        questions: [
+          { id: "u2_t45_26", num: 26, type: "mcq", prompt: "Blank (26): ...we are (26) ______ new products from the old products...", options: ["doing", "making", "using", "throwing"], answer: 1, exp: "make new products from old products = tạo ra sản phẩm mới từ sản phẩm cũ." },
+          { id: "u2_t45_27", num: 27, type: "mcq", prompt: "Blank (27): ...not throwing away any of your old products and (27) ______ utilizing them...", options: ["yet", "then", "instead", "but"], answer: 2, exp: "'instead' = thay vào đó (không vứt đi mà thay vào đó tận dụng chúng)." },
+          { id: "u2_t45_28", num: 28, type: "mcq", prompt: "Blank (28): ...think about the (28) ______ idea: reduce, reuse and recycle.", options: ["most", "other", "number", "whole"], answer: 3, exp: "the whole idea = toàn bộ ý tưởng / nguyên tắc." },
+          { id: "u2_t45_29", num: 29, type: "mcq", prompt: "Blank (29): ...old and waste products (29) ______ are of no use...", options: ["that", "what", "where", "who"], answer: 0, exp: "Đại từ quan hệ 'that' thay thế cho danh từ chỉ vật 'old and waste products'." },
+          { id: "u2_t45_30", num: 30, type: "mcq", prompt: "Blank (30): ...amount of space required to (30) ______ these wastes.", options: ["entomb", "burry", "hide", "dump"], answer: 3, exp: "'dump wastes' = đổ bỏ, xả rác thải." }
+        ]
+      },
+      {
+        title: "Part 6: Reading Comprehension (31–35)",
+        passageTitle: "The Cycle Washer Invention",
+        passageHtml: `Have you ever felt that there aren't enough hours in the day? These days we have to do our jobs, look after our homes, save energy to help the environment, and do exercise to stay healthy! Like many of us, Alex Gadsden never had enough time. He ran a business and a home and needed to lose weight. So he decided to do something about it. He invented the cycle washer. The 29-year-old now starts each day with a 45-minute cycle ride. He not only feels healthier but he saves on his energy bills and does the washing too.<br><br>He said, "It gives the user a good workout. I’ve only used it for two weeks but I’ve already noticed a difference.” "I tend to get up at around six-thirty now and get straight on the cycle washer. I keep it in the garden, so it’s nice to get out in the fresh air. Afterward, I feel full of energy. Then I generally have breakfast and a shower and I really feel ready to start the day." The green washing machine uses 25 liters of water a wash, and takes enough clothes to fill a carrier bag. He normally cycles for 25 minutes to wash the clothes, and then for another 20 minutes to dry them. And it doesn't use any electricity, of course. Mr. Gadsden, the boss of a cleaning company, believes his machine could become very popular. With an invention which cleans your clothes, keeps you fit and reduces your electricity bill, he may well be right.`,
+        questions: [
+          { id: "u2_t45_31", num: 31, type: "mcq", prompt: "What is the passage mainly about?", options: ["The significance of everyday physical activity", "An ingenious invention", "Cycling improves your health.", "Washing Methods"], answer: 1, exp: "Toàn bài viết về phát minh độc đáo và hữu ích mang tên 'cycle washer' của Alex Gadsden ('An ingenious invention')." },
+          { id: "u2_t45_32", num: 32, type: "mcq", prompt: "The word “ran” in paragraph 1 is closest in meaning to ______.", options: ["managed", "moved", "allowed", "changed"], answer: 0, exp: "'ran a business and a home' = điều hành, quản lý công việc kinh doanh và gia đình = 'managed'." },
+          { id: "u2_t45_33", num: 33, type: "mcq", prompt: "According to paragraph 1, what does Alex Gadsden achieve with the invention of the cycle washer?", options: ["He gets increasingly concerned with recycling.", "His electric bills have been decreased.", "He assists his wife with the dishes.", "He gains weight."], answer: 1, exp: "Đoạn 1 nêu: 'he saves on his energy bills and does the washing too' -> hóa đơn tiền điện giảm ('His electric bills have been decreased')." },
+          { id: "u2_t45_34", num: 34, type: "mcq", prompt: "The word “it” in paragraph 2 refers to ______.", options: ["the cycle washer", "workout", "the fresh air", "noticed a difference"], answer: 0, exp: "'get straight on the cycle washer. I keep it in the garden...' -> 'it' chỉ 'the cycle washer'." },
+          { id: "u2_t45_35", num: 35, type: "mcq", prompt: "Which of the following is NOT true, according to the passage?", options: ["Alex’s machine isn't very good at washing garments.", "The cycle washer can assist you in staying fit and healthy.", "The cycle washer does not require any power to function.", "Alex Gadsden is confident in the cycle washer’s effectiveness."], answer: 0, exp: "A sai vì câu cuối bài khẳng định: 'an invention which cleans your clothes, keeps you fit and reduces your electricity bill'." }
+        ]
+      },
+      {
+        title: "Part 7: Speaking & Sentence Transformation (36–40)",
+        questions: [
+          { id: "u2_t45_36", num: 36, type: "mcq", prompt: "Speaking: Rosie is talking to Mark.<br><b>Rosie:</b> Would you like to go to the Green Club this evening?<br><b>Mark:</b> ______", options: ["Really?", "I love watching it.", "I’d love to.", "I will do it."], answer: 2, exp: "Đáp lại lời mời lịch sự 'Would you like to...?' -> C. 'I’d love to.' (Mình rất thích)." },
+          { id: "u2_t45_37", num: 37, type: "mcq", prompt: "Speaking: Rosie is talking to Mark.<br><b>Rosie:</b> Our next campaign is to clean up the roads on our campus.<br><b>Mark:</b> ______", options: ["It doesn’t matter.", "Sounds interesting.", "It’s a pity.", "It's unlucky."], answer: 1, exp: "B. 'Sounds interesting.' (Nghe thú vị đấy!) là phản hồi tích cực phù hợp." },
+          { id: "u2_t45_38", num: 38, type: "mcq", prompt: "Closest meaning: <b>She decided to use paper bags instead of plastic bags to reduce plastic waste.</b>", options: ["She made a decision to use plastic bags more than paper bags to reduce plastic waste.", "She made a decision to reduce plastic waste with paper bags or plastic bags.", "She made a decision to use both paper and plastic bags for plastic waste reduction.", "She made a decision to reduce plastic waste by using paper bags instead of plastic bags."], answer: 3, exp: "'decided to...' = 'made a decision to...'; dùng túi giấy thay vì túi nhựa để giảm rác thải nhựa." },
+          { id: "u2_t45_39", num: 39, type: "mcq", prompt: "Closest meaning: <b>Remember to turn off your appliances when they are not used.</b>", options: ["Don’t forget to turn off your appliances when they are not used.", "Try turning off your appliances when they are not used.", "Try to turn off your appliances when they are not used.", "Don't hesitate to turn off your appliances when they are not used."], answer: 0, exp: "'Remember to do sth' (Nhớ phải làm gì) = 'Don't forget to do sth' (Đừng quên làm gì)." },
+          { id: "u2_t45_40", num: 40, type: "mcq", prompt: "Closest meaning: <b>They usually cooked with wood or dried bush to save gas or electricity.</b>", options: ["They are used to cooking with wood or dried bush to save gas or electricity.", "They used to save gas or electricity so they never used them to cook.", "They used to cook with wood or dried bush to save gas or electricity.", "They cooked to save wood, dried bush, gas or electricity."], answer: 2, exp: "Thói quen thường xuyên làm trong quá khứ ('usually cooked') -> dùng cấu trúc 'used to + V(bare)': 'They used to cook...'." }
+        ]
+      }
+    ]
+  }
+];
+
+/* ============================================================================
+   4. STATE MANAGEMENT & PROGRESS PERSISTENCE
+   ============================================================================ */
+let state = {
+  activeSectionId: "study",
+  wordClickMode: true,
+  xp: 0,
+  streak: 0,
+  answers: {},
+  filterMistakesOnly: false
+};
+
+try {
+  const saved = localStorage.getItem("g10_unit2_progress_v1");
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    state = { ...state, ...parsed, filterMistakesOnly: false };
+  }
+} catch (e) { /* ignore */ }
+
+function saveState() {
+  try {
+    localStorage.setItem("g10_unit2_progress_v1", JSON.stringify({
+      activeSectionId: state.activeSectionId,
+      wordClickMode: state.wordClickMode,
+      xp: state.xp,
+      streak: state.streak,
+      answers: state.answers
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+/* ============================================================================
+   5. INTERACTIVE CLICK-ANY-WORD ENGINE
+   ============================================================================ */
+function makeWordsClickable(htmlString) {
+  if (!htmlString) return "";
+  const tokens = htmlString.split(/(<[^>]+>)/g);
+  return tokens.map(part => {
+    if (part.startsWith('<') && part.endsWith('>')) {
+      return part;
+    }
+    return part.replace(/\b([A-Za-z]+(?:['’-][A-Za-z]+)*)\b/g, (match) => {
+      const safeWord = match.replace(/"/g, '&quot;');
+      return `<span class="word-token" data-word="${safeWord}" onclick="handleWordClick(event, '${safeWord}')">${match}</span>`;
+    });
+  }).join('');
+}
+
+function handleWordClick(event, word) {
+  if (!state.wordClickMode) return;
+  event.stopPropagation();
+
+  document.querySelectorAll('.word-token.active-lookup').forEach(el => el.classList.remove('active-lookup'));
+  if (event.currentTarget) {
+    event.currentTarget.classList.add('active-lookup');
+  }
+
+  speakText(word);
+
+  const info = lookupWordInfo(word);
+  if (info) {
+    showWordPopover(info);
+  }
+}
+
+function showWordPopover(info) {
+  const popover = document.getElementById('wordPopover');
+  document.getElementById('popoverWord').textContent = info.word;
+  document.getElementById('popoverPos').textContent = info.pos;
+  document.getElementById('popoverIpa').textContent = info.ipa;
+  document.getElementById('popoverMeaning').textContent = info.vn;
+
+  const noteEl = document.getElementById('popoverLemmaNote');
+  if (info.lemmaNote) {
+    noteEl.textContent = info.lemmaNote;
+    noteEl.classList.remove('hidden');
+  } else {
+    noteEl.classList.add('hidden');
+  }
+
+  popover.classList.remove('hidden');
+}
+
+function closeWordPopover() {
+  document.getElementById('wordPopover').classList.add('hidden');
+  document.querySelectorAll('.word-token.active-lookup').forEach(el => el.classList.remove('active-lookup'));
+}
+
+function replayPopoverAudio() {
+  const word = document.getElementById('popoverWord').textContent;
+  speakText(word);
+}
+
+function toggleWordClickMode() {
+  state.wordClickMode = !state.wordClickMode;
+  saveState();
+  updateLookupToggleUI();
+  showToast(
+    state.wordClickMode ? "🔊" : "🖱️",
+    state.wordClickMode
+      ? "Word Dictionary ON: Click any word to hear & translate!"
+      : "Word Dictionary OFF: Click anywhere on text to select answers."
+  );
+}
+
+function updateLookupToggleUI() {
+  const btn = document.getElementById('toggleLookupBtn');
+  const dot = document.getElementById('lookupDot');
+  const txt = document.getElementById('lookupStateText');
+  if (state.wordClickMode) {
+    btn.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100";
+    dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+    txt.textContent = "ON";
+  } else {
+    btn.className = "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200";
+    dot.className = "w-2 h-2 rounded-full bg-slate-400";
+    txt.textContent = "OFF";
+  }
+}
+
+/* ============================================================================
+   6. NAVIGATION & GAMIFICATION UI
+   ============================================================================ */
+function getSectionStats(sec) {
+  if (sec.isStudy) return { total: 0, answered: 0, correct: 0 };
+  let total = 0, answered = 0, correct = 0;
+  sec.subsections.forEach(sub => {
+    sub.questions.forEach(q => {
+      total++;
+      if (state.answers[q.id]) {
+        answered++;
+        if (state.answers[q.id].isCorrect) correct++;
+      }
+    });
+  });
+  return { total, answered, correct };
+}
+
+function updateHeaderStats() {
+  let grandTotal = 0, grandAnswered = 0;
+  SECTIONS.forEach(sec => {
+    const s = getSectionStats(sec);
+    grandTotal += s.total;
+    grandAnswered += s.answered;
+  });
+
+  document.getElementById('xpDisplay').textContent = `${state.xp} XP`;
+  document.getElementById('streakDisplay').textContent = state.streak;
+  document.getElementById('totalProgressText').textContent = `${grandAnswered} / ${grandTotal}`;
+}
+
+function renderNavigation() {
+  const container = document.getElementById('navMenuContainer');
+  const quickPills = document.getElementById('quickNavPills');
+
+  const groups = {};
+  SECTIONS.forEach(sec => {
+    if (!groups[sec.group]) groups[sec.group] = [];
+    groups[sec.group].push(sec);
+  });
+
+  let sidebarHtml = "";
+  for (const [groupName, secs] of Object.entries(groups)) {
+    sidebarHtml += `
+      <div>
+        <div class="px-2.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">${groupName}</div>
+        <div class="space-y-1">
+          ${secs.map(sec => {
+            const isActive = sec.id === state.activeSectionId;
+            const stats = getSectionStats(sec);
+            const isComplete = !sec.isStudy && stats.total > 0 && stats.answered === stats.total;
+            return `
+              <button onclick="selectSection('${sec.id}')"
+                class="w-full text-left px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 transition-all ${
+                  isActive
+                    ? 'bg-emerald-600 text-white shadow-sm font-semibold'
+                    : 'text-slate-700 hover:bg-slate-100 font-medium'
+                }">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-base shrink-0">${sec.icon}</span>
+                  <span class="text-xs sm:text-sm truncate">${sec.shortTitle}</span>
+                </div>
+                ${sec.isStudy
+                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md ${isActive ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500'}">Notes</span>`
+                  : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                      isComplete
+                        ? 'bg-teal-900 text-emerald-100'
+                        : isActive
+                          ? 'bg-emerald-500 text-emerald-50'
+                          : 'bg-slate-100 text-slate-600'
+                    }">${isComplete ? '✓' : `${stats.correct}/${stats.total}`}</span>`
+                }
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }
+  container.innerHTML = sidebarHtml;
+
+  quickPills.innerHTML = SECTIONS.map(sec => {
+    const isActive = sec.id === state.activeSectionId;
+    const stats = getSectionStats(sec);
+    return `
+      <button onclick="selectSection('${sec.id}')"
+        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+          isActive
+            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400 hover:text-emerald-700'
+        }">
+        <span>${sec.icon}</span>
+        <span>${sec.shortTitle}</span>
+        ${!sec.isStudy ? `<span class="opacity-80">(${stats.answered}/${stats.total})</span>` : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+function selectSection(sectionId) {
+  state.activeSectionId = sectionId;
+  state.filterMistakesOnly = false;
+  saveState();
+  closeMobileSidebar();
+  renderNavigation();
+  renderCurrentSection();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ============================================================================
+   7. RENDER STUDY HUB (VOCABULARY, STRUCTURES & GRAMMAR)
+   ============================================================================ */
+function renderCurrentSection() {
+  const sec = SECTIONS.find(s => s.id === state.activeSectionId) || SECTIONS[0];
+  const container = document.getElementById('sectionContent');
+
+  if (sec.isStudy) {
+    renderStudyHub(container);
+  } else {
+    renderExerciseSection(container, sec);
+  }
+}
+
+function renderStudyHub(container) {
+  container.innerHTML = `
+    <!-- Hero Banner -->
+    <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 rounded-2xl p-5 sm:p-7 text-white shadow-md">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold uppercase tracking-wider mb-2">Interactive Study Hub</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold">Unit 2: Humans and the Environment</h2>
+          <p class="text-emerald-50 text-xs sm:text-sm mt-1">Click the speaker button or click on <b>any English word</b> to hear native pronunciation, see IPA & Vietnamese translation.</p>
+        </div>
+        <button onclick="selectSection('phonetics')" class="shrink-0 px-4 py-2.5 rounded-xl bg-white text-emerald-800 font-bold text-xs sm:text-sm hover:bg-emerald-50 transition shadow-sm">
+          Start Exercises →
+        </button>
+      </div>
+    </div>
+
+    <!-- I. Vocabulary Table -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">I. Core Vocabulary (22 Word Families)</h3>
+        <input id="vocabSearchInput" type="text" oninput="filterStudyVocab(this.value)" placeholder="Filter vocabulary..."
+          class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white w-full sm:w-60" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100/80 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3 px-4 w-12">#</th>
+              <th class="py-3 px-4">Vocabulary & Audio</th>
+              <th class="py-3 px-4">IPA Transcription</th>
+              <th class="py-3 px-4 w-20">POS</th>
+              <th class="py-3 px-4">Vietnamese Meaning</th>
+            </tr>
+          </thead>
+          <tbody id="studyVocabBody" class="divide-y divide-slate-100 text-sm">
+            ${renderVocabRows(STUDY_VOCAB)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- II. Structures -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">II. Key Phrases & Structures (26 Structures)</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Click any word or speaker button to hear pronunciation.</p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:gap-px bg-slate-100">
+        ${STUDY_STRUCTURES.map(st => `
+          <div class="bg-white p-3.5 sm:p-4 flex items-start justify-between gap-3 hover:bg-emerald-50/40 transition">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${st.stt}</span>
+              <div>
+                <div class="font-bold text-slate-900 text-sm">${makeWordsClickable(st.en)}</div>
+                <div class="text-xs sm:text-sm text-slate-600 mt-0.5">${st.vn}</div>
+              </div>
+            </div>
+            <button onclick="speakText('${st.en.replace(/'/g, "\\'").replace(/\(sb\)|\(to\)|sth/g, 'something')}')"
+              class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-600 hover:text-white text-slate-600 transition shrink-0" title="Listen">
+              🔊
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- III. Grammar Reference -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50">
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">III. Grammar Reference: Future (Will vs. Be Going To) & Passive Voice</h3>
+      </div>
+      <div class="p-4 sm:p-6 space-y-6">
+        <!-- 1. Will vs Be going to -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="rounded-2xl border border-sky-200 bg-sky-50/50 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-sky-900 text-base">1A. Future with WILL</h4>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-200 text-sky-900 text-xs font-bold">S + will + V(bare)</span>
+            </div>
+            <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc pl-4">
+              <li><b>Kế hoạch tức thời</b> đưa ra ngay tại thời điểm nói (không dự tính trước):<br><i>Ex: The telephone is ringing. I <b>will answer</b> it.</i></li>
+              <li><b>Dự đoán chủ quan</b> dựa trên điều bạn nghĩ hoặc tin (<i>I think, I'm sure, promise...</i>):<br><i>Ex: I think she <b>will pass</b> the exam.</i></li>
+            </ul>
+          </div>
+
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-emerald-900 text-base">1B. Future with BE GOING TO</h4>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-xs font-bold">S + am/is/are + going to + V</span>
+            </div>
+            <ul class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc pl-4">
+              <li><b>Kế hoạch / dự định</b> đã quyết định trước thời điểm nói:<br><i>Ex: I have bought a train ticket. I <b>am going to visit</b> my grandmother next weekend.</i></li>
+              <li><b>Dự đoán có căn cứ</b> dựa trên bằng chứng nhìn thấy hoặc biết ở hiện tại:<br><i>Ex: Look at the dark clouds. It <b>is going to rain</b> soon.</i></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 2. Passive Voice Table -->
+        <div class="rounded-2xl border border-slate-200 overflow-hidden">
+          <div class="bg-slate-100 px-4 py-3 border-b border-slate-200">
+            <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">2. Passive Voice (Câu bị động — 10 Thì cơ bản)</h4>
+            <p class="text-xs text-slate-600 mt-0.5">Bắt buộc bỏ <i>by people / someone / somebody / no one / nobody</i>. Có thể bỏ <i>by me / you / them / us / him / her</i>.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <th class="py-2.5 px-3 w-12">STT</th>
+                  <th class="py-2.5 px-3">Thì động từ</th>
+                  <th class="py-2.5 px-3">Chủ động (Active)</th>
+                  <th class="py-2.5 px-3">Bị động (Passive)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${PASSIVE_TENSES.map(t => `
+                  <tr class="hover:bg-emerald-50/30">
+                    <td class="py-2 px-3 font-bold text-slate-400">${t.stt}</td>
+                    <td class="py-2 px-3 font-semibold text-slate-800">${t.tense}</td>
+                    <td class="py-2 px-3 font-mono text-xs text-slate-700">${t.active}</td>
+                    <td class="py-2 px-3 font-mono text-xs font-bold text-emerald-700">${t.passive}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderVocabRows(list) {
+  return list.map(item => {
+    return item.words.map((wObj, idx) => `
+      <tr class="hover:bg-emerald-50/30 transition">
+        ${idx === 0 ? `<td rowspan="${item.words.length}" class="py-3 px-4 font-bold text-slate-400 align-top border-r border-slate-100">${item.stt}</td>` : ''}
+        <td class="py-2.5 px-4 font-bold text-slate-900">
+          <div class="flex items-center gap-2">
+            <button onclick="speakText('${wObj.w.split('=')[0].trim().replace(/'/g, "\\'")}')"
+              class="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white flex items-center justify-center text-xs transition shrink-0" title="Pronounce">
+              🔊
+            </button>
+            <span>${makeWordsClickable(wObj.w)}</span>
+          </div>
+        </td>
+        <td class="py-2.5 px-4 font-mono text-xs text-rose-600">${wObj.ipa}</td>
+        <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-xs font-semibold">${wObj.pos}</span></td>
+        <td class="py-2.5 px-4 text-slate-700 text-xs sm:text-sm">${wObj.vn}</td>
+      </tr>
+    `).join('');
+  }).join('');
+}
+
+function filterStudyVocab(query) {
+  const q = query.toLowerCase().trim();
+  const filtered = STUDY_VOCAB.filter(item =>
+    item.words.some(w => w.w.toLowerCase().includes(q) || w.vn.toLowerCase().includes(q))
+  );
+  document.getElementById('studyVocabBody').innerHTML = renderVocabRows(filtered);
+}
+
+/* ============================================================================
+   8. EXERCISE & TEST RENDERER
+   ============================================================================ */
+function renderExerciseSection(container, sec) {
+  const stats = getSectionStats(sec);
+  const pct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+
+  let html = `
+    <!-- Section Header Card -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">${sec.group}</div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">${sec.icon} ${sec.title}</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">${sec.desc}</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="text-right">
+            <div class="text-xs font-semibold text-slate-500">Section Score</div>
+            <div class="text-lg font-extrabold text-emerald-600">${stats.correct} / ${stats.total} <span class="text-xs font-semibold text-slate-400">(${pct}%)</span></div>
+          </div>
+          <button onclick="toggleMistakesFilter()"
+            class="px-3 py-2 rounded-xl text-xs font-bold border transition ${
+              state.filterMistakesOnly
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }">
+            ${state.filterMistakesOnly ? 'Showing Mistakes' : 'Review Mistakes'}
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300" style="width: ${stats.total ? (stats.answered / stats.total) * 100 : 0}%"></div>
+      </div>
+    </div>
+  `;
+
+  sec.subsections.forEach(sub => {
+    const visibleQuestions = state.filterMistakesOnly
+      ? sub.questions.filter(q => state.answers[q.id] && !state.answers[q.id].isCorrect)
+      : sub.questions;
+
+    html += `
+      <div class="space-y-4">
+        <div class="flex items-center justify-between pt-2">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-800">${sub.title}</h3>
+        </div>
+
+        ${sub.passageHtml ? `
+          <div class="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-emerald-200/60">
+              <span class="font-extrabold text-emerald-950 text-sm sm:text-base">📖 ${sub.passageTitle || 'Reading Passage'}</span>
+              <span class="text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">Click any word in passage for Audio, IPA & VN</span>
+            </div>
+            <div class="text-sm sm:text-base text-slate-800 leading-relaxed space-y-3">
+              ${makeWordsClickable(sub.passageHtml)}
+            </div>
+          </div>
+        ` : ''}
+
+        ${visibleQuestions.length === 0 ? `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+            No mistakes to review in this part! 🎉
+          </div>
+        ` : visibleQuestions.map(q => renderQuestionCard(q)).join('')}
+      </div>
+    `;
+  });
+
+  const currentIdx = SECTIONS.findIndex(s => s.id === sec.id);
+  const nextSec = SECTIONS[(currentIdx + 1) % SECTIONS.length];
+  html += `
+    <div class="flex items-center justify-between pt-6 border-t border-slate-200">
+      <button onclick="resetSectionAnswers('${sec.id}')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition">
+        ↺ Redo This Section
+      </button>
+      <button onclick="selectSection('${nextSec.id}')" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+        Next: ${nextSec.shortTitle} →
+      </button>
+    </div>
+  `;
+
+  container.innerHTML = html;
+}
+
+function renderQuestionCard(q) {
+  const saved = state.answers[q.id];
+  const isAnswered = Boolean(saved);
+  const isCorrect = saved?.isCorrect;
+
+  let cardBorder = "border-slate-200";
+  if (isAnswered) {
+    cardBorder = isCorrect ? "border-emerald-300 bg-emerald-50/20" : "border-rose-300 bg-rose-50/20";
+  }
+
+  let bodyHtml = "";
+
+  if (q.type === "mcq") {
+    const letters = ["A", "B", "C", "D"];
+    bodyHtml = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+        ${q.options.map((opt, idx) => {
+          let btnClass = "border-slate-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/40 text-slate-800";
+          let badgeClass = "bg-slate-100 text-slate-700";
+
+          if (isAnswered) {
+            if (idx === q.answer) {
+              btnClass = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold ring-1 ring-emerald-500";
+              badgeClass = "bg-emerald-600 text-white";
+            } else if (idx === saved.userAnswer && !isCorrect) {
+              btnClass = "border-rose-500 bg-rose-50 text-rose-950 line-through opacity-90";
+              badgeClass = "bg-rose-600 text-white";
+            } else {
+              btnClass = "border-slate-200 bg-slate-50/60 text-slate-500";
+            }
+          }
+
+          return `
+            <div onclick="submitMcq('${q.id}', ${idx}, ${q.answer})"
+              class="cursor-pointer rounded-xl border p-3 flex items-center gap-3 transition-all select-none ${btnClass}">
+              <span class="w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${badgeClass}">
+                ${letters[idx]}
+              </span>
+              <span class="text-sm leading-snug flex-1">${makeWordsClickable(opt)}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } else if (q.type === "input") {
+    const val = saved?.userAnswer || "";
+    bodyHtml = `
+      <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <input id="inp_${q.id}" type="text" value="${val.replace(/"/g, '&quot;')}"
+          onkeydown="if(event.key==='Enter') submitInput('${q.id}')"
+          placeholder="Type your answer here..."
+          class="flex-1 px-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+            isAnswered
+              ? (isCorrect ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-rose-500 bg-rose-50 text-rose-900')
+              : 'border-slate-300 bg-white'
+          }" />
+        <button onclick="submitInput('${q.id}')"
+          class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shrink-0">
+          Check Answer
+        </button>
+      </div>
+      ${q.hint && !isAnswered ? `<p class="text-xs text-slate-400 mt-1.5">💡 Hint: ${q.hint}</p>` : ''}
+    `;
+  }
+
+  return `
+    <div id="qcard_${q.id}" class="bg-white rounded-2xl border ${cardBorder} p-4 sm:p-5 shadow-sm transition-all">
+      <div class="flex items-start gap-3">
+        <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-800 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+          ${q.num}
+        </span>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed">
+            ${makeWordsClickable(q.prompt)}
+          </div>
+          ${bodyHtml}
+          ${isAnswered ? `
+            <div class="mt-3 p-3 rounded-xl text-xs sm:text-sm ${isCorrect ? 'bg-emerald-100/70 text-emerald-950' : 'bg-rose-100/70 text-rose-950'}">
+              <div class="font-bold mb-0.5">${isCorrect ? '✅ Correct! (+10 XP)' : '❌ Not quite right'}</div>
+              <div>${q.exp}</div>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   9. ANSWER SUBMISSION & GRADING LOGIC
+   ============================================================================ */
+function findQuestionById(qId) {
+  for (const sec of SECTIONS) {
+    if (sec.isStudy) continue;
+    for (const sub of sec.subsections) {
+      const found = sub.questions.find(q => q.id === qId);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function recordResult(qId, userAnswer, isCorrect) {
+  const prev = state.answers[qId];
+  state.answers[qId] = { userAnswer, isCorrect };
+
+  if (isCorrect && (!prev || !prev.isCorrect)) {
+    state.xp += 10;
+    state.streak += 1;
+    if (state.streak > 0 && state.streak % 5 === 0) {
+      showToast("🔥", `${state.streak} Streak! Eco-Champion!`);
+    }
+  } else if (!isCorrect) {
+    state.streak = 0;
+  }
+
+  saveState();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+}
+
+function submitMcq(qId, selectedIdx, correctIdx) {
+  const isCorrect = selectedIdx === correctIdx;
+  recordResult(qId, selectedIdx, isCorrect);
+}
+
+function normalizeAnswer(str) {
+  return str.trim().toLowerCase().replace(/\s+/g, ' ').replace(/’/g, "'").replace(/[.?!]+$/, '');
+}
+
+function submitInput(qId) {
+  const q = findQuestionById(qId);
+  const inputEl = document.getElementById(`inp_${qId}`);
+  if (!q || !inputEl) return;
+
+  const raw = inputEl.value;
+  if (!raw.trim()) {
+    showToast("✏️", "Please enter an answer first!");
+    return;
+  }
+  const norm = normalizeAnswer(raw);
+  const isCorrect = q.acceptable.some(acc => normalizeAnswer(acc) === norm);
+  recordResult(qId, raw.trim(), isCorrect);
+}
+
+function toggleMistakesFilter() {
+  state.filterMistakesOnly = !state.filterMistakesOnly;
+  renderCurrentSection();
+}
+
+function resetSectionAnswers(secId) {
+  const sec = SECTIONS.find(s => s.id === secId);
+  if (!sec || sec.isStudy) return;
+  sec.subsections.forEach(sub => {
+    sub.questions.forEach(q => {
+      delete state.answers[q.id];
+    });
+  });
+  saveState();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+  showToast("↺", "Section cleared. Ready to practice again!");
+}
+
+/* ============================================================================
+   10. MOBILE SIDEBAR, MODALS & TOASTS
+   ============================================================================ */
+document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('-translate-x-full');
+  document.getElementById('sidebarBackdrop').classList.remove('hidden');
+});
+
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.add('-translate-x-full');
+  document.getElementById('sidebarBackdrop').classList.add('hidden');
+}
+
+function confirmResetProgress() {
+  const modal = document.getElementById('resetModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeResetModal() {
+  const modal = document.getElementById('resetModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function executeResetProgress() {
+  state.xp = 0;
+  state.streak = 0;
+  state.answers = {};
+  state.filterMistakesOnly = false;
+  saveState();
+  closeResetModal();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+  showToast("✨", "All progress has been reset!");
+}
+
+let toastTimer = null;
+function showToast(icon, text) {
+  const banner = document.getElementById('toastBanner');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastText').textContent = text;
+  banner.classList.remove('hidden');
+  banner.classList.add('flex');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    banner.classList.add('hidden');
+    banner.classList.remove('flex');
+  }, 2600);
+}
+
+/* ============================================================================
+   11. INITIALIZE APPLICATION ON LOAD
+   ============================================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  updateLookupToggleUI();
+  updateHeaderStats();
+  renderNavigation();
+  renderCurrentSection();
+});
+</script>
+</body>
+</html>
